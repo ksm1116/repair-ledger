@@ -1,0 +1,1267 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>수리 장부</title>
+<style>
+  :root {
+    --bg: #f4f1ea; --card: #fff; --ink: #1d1d1f; --sub: #666; --line: #ddd6c8;
+    --red: #d62f2f; --red-d: #a81f1f; --blue: #1f5fbf; --green: #1e8a4c; --amber: #c27a00; --gray: #8a8a8a;
+    --chip-wait: #fff1cc; --chip-repair: #dbe8ff; --chip-done: #d9f2e2; --chip-cancel: #f6d6d6; --chip-out: #e8e8e8;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink);
+    word-break: keep-all; font-family: "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", system-ui, sans-serif; font-size: 20px; }
+  button, input, select, textarea { font: inherit; }
+  button { cursor: pointer; border: 0; border-radius: 12px; padding: 12px 18px; background: #e7e2d6; color: var(--ink); font-weight: 700; }
+  button:disabled { opacity: .45; cursor: default; }
+  button.primary { background: var(--blue); color: #fff; }
+  button.ok { background: var(--green); color: #fff; }
+  button.no { background: var(--red); color: #fff; }
+  button.ghost { background: transparent; color: var(--blue); padding: 8px 10px; }
+  input, select, textarea { width: 100%; padding: 12px 14px; border: 2px solid var(--line); border-radius: 10px; background: #fff; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--blue); }
+  label { display: block; font-weight: 700; margin: 14px 0 6px; }
+  .hidden { display: none !important; }
+  body.simple .full-only { display: none !important; }
+  .late { color: var(--red); font-weight: 700; }
+
+  header { position: sticky; top: 0; z-index: 10; background: #2b2b2b; color: #fff; }
+  .topbar { display: flex; align-items: center; gap: 12px; padding: 10px 16px; }
+  .topbar h1 { font-size: 22px; margin: 0; flex: 1; white-space: nowrap; }
+  .topbar .mode { font-size: 15px; padding: 4px 10px; border-radius: 99px; background: #555; }
+  .topbar .mode.demo { background: var(--amber); }
+  .topbar button { background: #444; color: #fff; padding: 8px 12px; font-size: 16px; }
+  nav { display: flex; overflow-x: auto; }
+  nav button { flex: 1; min-width: 120px; background: transparent; color: #ccc; border-radius: 0; padding: 14px 8px;
+    border-bottom: 5px solid transparent; font-size: 20px; white-space: nowrap; }
+  nav button.on { color: #fff; border-bottom-color: #ffcc00; }
+  nav .badge { display: inline-block; min-width: 28px; padding: 1px 8px; margin-left: 4px; border-radius: 99px;
+    background: var(--red); color: #fff; font-size: 16px; }
+  nav .badge:empty { display: none; }
+
+  @media (max-width: 640px) {
+    html, body { font-size: 18px; }
+    .topbar { gap: 6px; padding: 8px 10px; } .topbar button { padding: 6px 8px; font-size: 14px; } .topbar .mode { font-size: 12px; }
+    nav button { flex: 0 0 auto; min-width: 0; padding: 12px 10px; font-size: 16px; }
+  }
+  main { max-width: 960px; margin: 0 auto; padding: 18px 16px 120px; }
+  .panel { background: var(--card); border-radius: 16px; padding: 20px; margin-bottom: 18px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .panel h2 { margin: 0 0 10px; font-size: 24px; }
+  .muted { color: var(--sub); font-size: 17px; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+  @media (max-width: 640px) { .grid2 { grid-template-columns: 1fr; } }
+
+  /* 음성 버튼 */
+  .mic-wrap { text-align: center; padding: 10px 0 4px; }
+  #micBtn { width: 220px; height: 220px; border-radius: 50%; background: var(--red); color: #fff; font-size: 30px;
+    box-shadow: 0 8px 0 var(--red-d); line-height: 1.3; }
+  #micBtn:active { transform: translateY(4px); box-shadow: 0 4px 0 var(--red-d); }
+  #micBtn.rec { animation: pulse 1.2s infinite; background: #ff4040; }
+  @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(255,64,64,.6), 0 8px 0 var(--red-d); }
+    50% { box-shadow: 0 0 0 26px rgba(255,64,64,0), 0 8px 0 var(--red-d); } }
+  #camBtn { margin-top: 18px; width: 220px; padding: 16px 10px; font-size: 24px; background: var(--blue); color: #fff; box-shadow: 0 5px 0 #154a99; }
+  #camBtn:active { transform: translateY(3px); box-shadow: 0 2px 0 #154a99; }
+  #heard img.shot { display: block; max-width: 100%; max-height: 220px; margin: 0 auto 8px; border-radius: 8px; }
+  #heard { min-height: 64px; margin-top: 16px; padding: 14px; border-radius: 12px; background: #faf8f3; border: 2px dashed var(--line); font-size: 22px; }
+  #heard .interim { color: var(--gray); }
+
+  .batchbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 12px 14px; border-radius: 12px; background: #fff7e0; margin-bottom: 6px; }
+  .batchbar b { font-size: 22px; }
+  .warn { color: var(--red); font-weight: 700; }
+
+  /* 카드 */
+  .list { display: flex; flex-direction: column; gap: 12px; }
+  .card { background: var(--card); border-radius: 14px; padding: 14px 16px; border-left: 8px solid var(--line);
+    box-shadow: 0 1px 3px rgba(0,0,0,.08); display: grid; grid-template-columns: auto 1fr auto; gap: 6px 16px; align-items: center; }
+  .card.st-견적대기 { border-left-color: #e0b000; }
+  .card.st-수리중 { border-left-color: var(--blue); }
+  .card.st-수리완료 { border-left-color: var(--green); }
+  .card.st-취소 { border-left-color: var(--red); }
+  .card.st-출고, .card.st-반송 { border-left-color: var(--gray); opacity: .8; }
+  .card .num { font-size: 40px; font-weight: 900; min-width: 76px; text-align: center; line-height: 1; }
+  .card .num small { display: block; font-size: 13px; font-weight: 400; color: var(--sub); margin-top: 4px; }
+  .card .body { min-width: 0; }
+  .card .what { font-size: 22px; font-weight: 700; }
+  .card .what .model { color: var(--sub); font-weight: 400; margin-left: 6px; }
+  .card .sym { margin-top: 2px; }
+  .card .meta { font-size: 16px; color: var(--sub); margin-top: 4px; }
+  .card .phone { font-size: 24px; font-weight: 800; color: var(--blue); text-decoration: none; letter-spacing: .5px; }
+  .card .price { font-size: 22px; font-weight: 800; }
+  .card .price.none { color: var(--red); }
+  .card .acts { display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
+  .card .acts button { min-width: 120px; font-size: 22px; padding: 14px 16px; }
+  .card .acts .small { font-size: 16px; padding: 8px 10px; min-width: 0; }
+  .card.cancelled .what, .card.st-취소 .what { text-decoration: line-through; }
+  @media (max-width: 640px) {
+    .card { grid-template-columns: auto 1fr; }
+    .card .acts { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; }
+    .card .acts button { flex: 1; }
+  }
+  .chip { display: inline-block; padding: 2px 10px; border-radius: 99px; font-size: 15px; font-weight: 700; vertical-align: middle; }
+  .chip.견적대기 { background: var(--chip-wait); } .chip.수리중 { background: var(--chip-repair); }
+  .chip.수리완료 { background: var(--chip-done); } .chip.취소 { background: var(--chip-cancel); }
+  .chip.출고, .chip.반송 { background: var(--chip-out); }
+  .empty { text-align: center; padding: 40px 10px; color: var(--sub); font-size: 22px; }
+
+  /* 보내기 */
+  .shipgroup { margin-bottom: 22px; }
+  .shipgroup h3 { display: flex; align-items: center; gap: 12px; margin: 0 0 10px; font-size: 24px; }
+  .shipgroup h3 .grow { flex: 1; }
+  .card.pick { cursor: pointer; }
+  .card.pick.sel { outline: 4px solid var(--blue); background: #f1f6ff; }
+  .card .check { width: 34px; height: 34px; border-radius: 8px; border: 3px solid var(--line); display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 900; }
+  .card.sel .check { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .shipbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: #2b2b2b; color: #fff; padding: 12px 16px; }
+  .shipbar .in { max-width: 960px; margin: 0 auto; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .shipbar .sum { flex: 1; font-size: 20px; }
+  .shipbar select { width: auto; }
+
+  /* 큰 번호 / 대화창 */
+  .overlay { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .dialog { background: #fff; border-radius: 18px; padding: 24px; width: 100%; max-width: 560px; max-height: 92vh; overflow: auto; }
+  .dialog h2 { margin: 0 0 8px; }
+  .dialog .btns { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; flex-wrap: wrap; }
+  .bignum { text-align: center; }
+  .bignum .n { font-size: 160px; font-weight: 900; line-height: 1; margin: 10px 0; color: var(--red); }
+  .bignum p { font-size: 26px; margin: 6px 0; }
+
+  #toast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); z-index: 60; background: #222; color: #fff;
+    padding: 14px 18px; border-radius: 12px; display: flex; gap: 14px; align-items: center; max-width: 92vw; font-size: 19px; }
+  #toast.err { background: var(--red-d); }
+  #toast button { background: #fff; color: #222; padding: 8px 12px; }
+  #busy { position: fixed; top: 10px; right: 10px; z-index: 70; background: #ffcc00; color: #222; padding: 6px 12px; border-radius: 99px; font-size: 15px; font-weight: 700; }
+
+  /* ───── 전표(거래명세서) 인쇄 ───── */
+  #printArea { display: none; }
+  @media print {
+    @page { size: A4 portrait; margin: 8mm; }
+    body > *:not(#printArea) { display: none !important; }
+    html, body { background: #fff !important; zoom: 1 !important; padding: 0; }
+    #printArea { display: block; }
+  }
+  .slip { font-family: "Malgun Gothic", "맑은 고딕", sans-serif; color: #000; font-size: 10pt; box-sizing: border-box;
+    height: 138mm; padding: 2mm 0; display: flex; flex-direction: column; break-inside: avoid; }
+  .slip.long { height: auto; break-after: page; }
+  .slip + .slip:not(.long) { border-top: 1px dashed #888; padding-top: 4mm; }
+  .slip table { width: 100%; border-collapse: collapse; }
+  .slip td, .slip th { border: 1px solid #000; padding: 1mm 1.5mm; vertical-align: middle; }
+  .slip th { background: #f0f0f0; font-weight: 700; white-space: nowrap; }
+  .slip .top { display: flex; gap: 3mm; }
+  .slip .title { flex: 0 0 72mm; display: flex; flex-direction: column; justify-content: space-between; }
+  .slip .title h1 { font-size: 20pt; letter-spacing: 6mm; text-align: center; margin: 0; }
+  .slip .title .copy { text-align: center; font-size: 10pt; margin-top: 1mm; }
+  .slip .title .to { font-size: 13pt; font-weight: 700; border-bottom: 1px solid #000; padding: 1mm 0; margin-top: 2mm; }
+  .slip .title .meta { font-size: 9pt; margin-top: 1mm; }
+  .slip .sup { flex: 1; font-size: 9pt; }
+  .slip .sup th { width: 12mm; }
+  .slip .sum { margin-top: 2mm; font-size: 12pt; }
+  .slip .sum th { width: 30mm; }
+  .slip .sum td { font-weight: 700; font-size: 13pt; }
+  .slip .lines { margin-top: 2mm; font-size: 9pt; }
+  .slip .lines td.n { text-align: right; white-space: nowrap; }
+  .slip .lines td.c { text-align: center; white-space: nowrap; }
+  .slip .lines tr.empty td { height: 5mm; }
+  .slip .foot { margin-top: auto; padding-top: 2mm; font-size: 9pt; }
+  .slip .foot td.n { text-align: right; font-weight: 700; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="topbar">
+    <h1>🔧 수리 장부</h1>
+    <span id="modeTag" class="mode"></span>
+    <button id="refreshBtn" title="새로고침">↻ 새로고침</button>
+    <button id="settingsBtn" title="설정">⚙ 설정</button>
+  </div>
+  <nav id="tabs">
+    <button data-tab="intake" class="on">🎤 접수</button>
+    <button data-tab="call">📞 전화할 곳<span class="badge" id="bCall"></span></button>
+    <button data-tab="repair" class="full-only">🔧 수리 중<span class="badge" id="bRepair"></span></button>
+    <button data-tab="ship" class="full-only">📦 보내기<span class="badge" id="bShip"></span></button>
+    <button data-tab="find" class="full-only">🔍 찾기</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ───── 접수 ───── -->
+  <section id="tab-intake">
+    <div class="panel">
+      <div class="batchbar">
+        <span>거래처</span>
+        <select id="fClient" style="width:auto;min-width:160px"></select>
+        <button class="ghost" id="addClientBtn">+ 거래처 추가</button>
+        <span style="flex:1"></span>
+        <span id="batchInfo" class="muted"></span>
+      </div>
+      <label class="row" style="gap:8px;font-weight:400;margin-top:8px">
+        <input type="checkbox" id="fKeepBatch" style="width:26px;height:26px"> 같이 들어온 공구 이어서 받기 (같은 묶음)
+      </label>
+
+      <div class="mic-wrap">
+        <button id="micBtn">🎤<br>누르고 말하기</button>
+        <div class="muted" id="micHelp" style="margin-top:14px">예) "마끼다 그라인더 지에이 사공삼공, 스위치 불량, 4만5천원, 010 1234 5678"</div>
+        <button id="camBtn">📷 명판 사진 찍기</button>
+        <input type="file" id="camIn" accept="image/*" capture="environment" class="hidden">
+        <div class="muted" style="margin-top:8px">말로 잘 안 되면 공구 이름표를 찍으세요. 기계명·모델을 채워 줘요.</div>
+      </div>
+      <div id="heard"><span class="muted">말한 내용이 여기에 나와요. 직접 써도 돼요.</span></div>
+      <div class="row" style="margin-top:10px">
+        <input id="typeIn" placeholder="(말 대신 글로 쓰기) 쓴 뒤 '칸 채우기'" style="flex:1;min-width:220px">
+        <button id="parseBtn">칸 채우기</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>접수 내용 <span id="aiTag" class="muted"></span></h2>
+      <div class="grid2">
+        <div><label for="fPhone">고객 전화</label><input id="fPhone" inputmode="tel" placeholder="010-0000-0000"></div>
+        <div><label for="fPrice">견적 (원)</label><input id="fPrice" inputmode="numeric" placeholder="예: 45000 또는 4만5천"></div>
+        <div><label for="fMachine">기계명</label><input id="fMachine" placeholder="마끼다 그라인더"></div>
+        <div><label for="fModel">모델</label><input id="fModel" placeholder="GA4030"></div>
+      </div>
+      <label for="fSymptom">증상 / 수리 내용</label><input id="fSymptom">
+      <label for="fMemo">메모</label><input id="fMemo">
+      <p id="priceWarn" class="warn hidden">⚠ 견적이 비어 있어요. 견적 없이 저장하면 "전화할 곳"에 빨갛게 표시돼요.</p>
+      <p id="phoneWarn" class="warn hidden">⚠ 고객 전화번호가 비어 있어요. 전화를 못 걸 수 있어요.</p>
+      <div class="row" style="justify-content:flex-end;margin-top:16px">
+        <button id="clearBtn">지우기</button>
+        <button id="saveBtn" class="primary" style="font-size:24px;padding:16px 28px">접수 저장</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───── 전화할 곳 ───── -->
+  <section id="tab-call" class="hidden">
+    <p class="muted">고객에게 전화해서 견적을 말하고, 하겠다면 <b>수락</b>, 안 한다면 <b>취소</b>를 누르세요.</p>
+    <div id="callList" class="list"></div>
+  </section>
+
+  <!-- ───── 수리 중 ───── -->
+  <section id="tab-repair" class="hidden">
+    <p class="muted">수리가 끝나면 <b>수리 끝</b>을 누르세요. 그러면 "보내기"로 넘어가요.</p>
+    <div id="repairList" class="list"></div>
+  </section>
+
+  <!-- ───── 보내기 ───── -->
+  <section id="tab-ship" class="hidden">
+    <p class="muted">보낼 공구를 눌러서 고르세요. 수리 끝난 건은 <b>출고</b>, 취소 건은 <b>반송</b>으로 같이 나가요. 한 번에 한 거래처만 보낼 수 있어요.</p>
+    <div id="shipList"></div>
+    <div class="panel" style="margin-top:24px">
+      <h2>거래처 잔액 (밀린 돈)</h2>
+      <p class="muted" style="margin-top:0">월말 세금계산서 후 입금이 들어오면 <b>💰 입금 받음</b>을 눌러 적어 주세요.</p>
+      <div id="balanceList" class="list"></div>
+    </div>
+    <div class="panel" style="margin-top:24px">
+      <h2>최근 3일 동안 보낸 것</h2>
+      <div id="sentList" class="list"></div>
+    </div>
+  </section>
+
+  <!-- ───── 찾기 ───── -->
+  <section id="tab-find" class="hidden">
+    <div class="panel">
+      <div class="row">
+        <input id="q" placeholder="전화 뒷자리(5678), 접수번호, 날짜(12/10), 기계 이름…" style="flex:1;min-width:220px;font-size:22px">
+        <button id="findBtn" class="primary">찾기</button>
+      </div>
+      <p class="muted" style="margin-bottom:0">숫자 4자리 이하는 전화 뒷자리나 접수번호로 찾아요.</p>
+    </div>
+    <div id="findList" class="list"></div>
+  </section>
+</main>
+
+<div id="shipBar" class="shipbar hidden">
+  <div class="in">
+    <div class="sum" id="shipSum"></div>
+    <input id="shipPaid" inputmode="numeric" placeholder="바로 받은 돈" title="보낼 때 바로 받은 돈 (없으면 비워 두기)" style="width:150px">
+    <select id="shipMethod">
+      <option>택배</option><option>손님 찾아감</option><option>거래처 방문</option><option>퀵</option>
+    </select>
+    <button id="shipClear">선택 해제</button>
+    <button id="shipGo" class="ok" style="font-size:22px">보내기</button>
+  </div>
+</div>
+
+<div id="overlay" class="overlay hidden"><div class="dialog" id="dialog"></div></div>
+<div id="toast" class="hidden"></div>
+<div id="busy" class="hidden">저장 중…</div>
+<div id="printArea"></div>
+
+<script>
+'use strict';
+/* =========================================================================
+ *  수리 장부 화면
+ *  - 실제 모드: Apps Script 웹 앱 주소 + 접속 코드로 Code.gs의 doPost(JSON API)를 부른다
+ *  - 체험 모드: 이 브라우저 안에서만 돌아가는 가짜 장부 (시트에 저장 안 됨)
+ * ========================================================================= */
+
+const LS = { URL: 'repair.apiUrl', TOKEN: 'repair.token', DEMO: 'repair.demo', DEMO_DB: 'repair.demoDb', LAST_CLIENT: 'repair.lastClient', SIMPLE: 'repair.simple', ZOOM: 'repair.zoom', SPEAK: 'repair.speak', GEMINI: 'repair.demoGeminiKey' };
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const won = n => (n === '' || n == null || isNaN(Number(n))) ? '' : Number(n).toLocaleString('ko-KR') + '원';
+const tail4 = p => String(p || '').replace(/\D/g, '').slice(-4);
+
+const state = { items: [], clients: [], tab: 'intake', batch: null, batchClient: null, batchCount: 0, picked: new Set(), ai: false };
+
+// ───────────────────────── API 호출 ─────────────────────────
+
+function isDemo() { return localStorage.getItem(LS.DEMO) === '1'; }
+function configured() { return isDemo() || (localStorage.getItem(LS.URL) && localStorage.getItem(LS.TOKEN)); }
+
+let busyCount = 0;
+async function api(action, payload, { quiet } = {}) {
+  if (!quiet) { busyCount++; $('busy').classList.remove('hidden'); }
+  try {
+    if (isDemo()) return Demo.call(action, payload || {});
+    // Content-Type을 text/plain으로 보내야 Apps Script가 CORS 사전 요청 없이 받아줌
+    const res = await fetch(localStorage.getItem(LS.URL), {
+      method: 'POST', redirect: 'follow',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ token: localStorage.getItem(LS.TOKEN), action, payload: payload || {} }),
+    });
+    const j = await res.json();
+    if (!j.ok) throw new Error(j.error || '알 수 없는 오류');
+    return j.data;
+  } catch (e) {
+    if (e instanceof TypeError) throw new Error('인터넷 연결이나 웹 앱 주소를 확인해 주세요.');
+    throw e;
+  } finally {
+    if (!quiet && --busyCount <= 0) { busyCount = 0; $('busy').classList.add('hidden'); }
+  }
+}
+
+// ───────────────────────── 화면 공통 ─────────────────────────
+
+let toastTimer;
+function toast(msg, { err, undoId, ms } = {}) {
+  const t = $('toast');
+  t.className = err ? 'err' : '';
+  t.innerHTML = '<span>' + esc(msg) + '</span>' + (undoId ? '<button id="toastUndo">되돌리기</button>' : '');
+  if (undoId) $('toastUndo').onclick = () => { t.classList.add('hidden'); doUndo(undoId); };
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.add('hidden'), ms || (undoId ? 8000 : 3500));
+}
+function fail(e) { console.error(e); toast(e.message || String(e), { err: true, ms: 6000 }); }
+
+function openDialog(html) { $('dialog').innerHTML = html; $('overlay').classList.remove('hidden'); }
+function closeDialog() { $('overlay').classList.add('hidden'); $('dialog').innerHTML = ''; }
+$('overlay').addEventListener('click', e => { if (e.target === $('overlay') && !$('dialog').dataset.sticky) closeDialog(); });
+
+function showTab(name) {
+  state.tab = name;
+  if (document.body.classList.contains('simple') && ['repair', 'ship', 'find'].indexOf(name) >= 0) name = 'intake';
+  state.tab = name;
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === name));
+  document.querySelectorAll('main > section').forEach(s => s.classList.toggle('hidden', s.id !== 'tab-' + name));
+  $('shipBar').classList.toggle('hidden', !(name === 'ship' && state.picked.size));
+  if (name === 'find') setTimeout(() => $('q').focus(), 50);
+}
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) showTab(b.dataset.tab); });
+
+// ───────────────────────── 장부 불러오기 / 그리기 ─────────────────────────
+
+async function loadBoard(quiet) {
+  try {
+    const d = await api('board', {}, { quiet });
+    state.items = d.items || [];
+    state.clients = d.clients || [];
+    state.balances = d.balances || {};
+    // 사라진 항목은 선택에서 뺌
+    const shippable = new Set(state.items.filter(canShip).map(i => String(i.접수번호)));
+    [...state.picked].forEach(id => { if (!shippable.has(id)) state.picked.delete(id); });
+    renderAll();
+  } catch (e) { fail(e); }
+}
+
+function canShip(i) { return i.상태 === '수리완료' || i.상태 === '취소'; }
+
+function renderAll() {
+  renderClients();
+  const by = st => state.items.filter(i => i.상태 === st).sort((a, b) => a.접수번호 - b.접수번호);
+  const wait = by('견적대기'), rep = by('수리중'), ship = state.items.filter(canShip);
+  $('bCall').textContent = wait.length || '';
+  $('bRepair').textContent = rep.length || '';
+  $('bShip').textContent = ship.length || '';
+
+  $('callList').innerHTML = wait.length ? wait.map(i => card(i, 'call')).join('') : '<div class="empty">전화할 곳이 없어요 👍</div>';
+  $('repairList').innerHTML = rep.length ? rep.map(i => card(i, 'repair')).join('') : '<div class="empty">수리 중인 공구가 없어요</div>';
+  renderShip(ship);
+  const sent = state.items.filter(i => i.상태 === '출고' || i.상태 === '반송').sort((a, b) => b.접수번호 - a.접수번호);
+  $('sentList').innerHTML = sent.length ? sent.map(i => card(i, 'sent')).join('') : '<div class="empty">없어요</div>';
+}
+
+function renderClients() {
+  const sel = $('fClient');
+  const cur = state.batchClient || sel.value || localStorage.getItem(LS.LAST_CLIENT) || '직접';
+  const names = state.clients.length ? state.clients : ['직접'];
+  sel.innerHTML = names.map(n => '<option>' + esc(n) + '</option>').join('');
+  sel.value = names.indexOf(cur) >= 0 ? cur : names[0];
+  sel.disabled = !!state.batch;
+  updateBatchInfo();
+}
+
+function hoursSince(t) { if (!t) return 0; const d = new Date(String(t).replace(' ', 'T')); return isNaN(d) ? 0 : (Date.now() - d.getTime()) / 3600e3; }
+
+function card(i, mode) {
+  const id = esc(i.접수번호);
+  const priceTxt = i.견적 === '' || i.견적 == null ? '<span class="price none">견적 없음!</span>' : '<span class="price">' + won(i.견적) + '</span>';
+  const phone = i.고객전화 ? '<a class="phone" href="tel:' + esc(String(i.고객전화).replace(/\D/g, '')) + '">' + esc(i.고객전화) + '</a>' : '<span class="muted">전화번호 없음</span>';
+  const times = [['입고', i.입고일시], ['수락', i.수락일시], ['취소', i.취소일시], ['수리끝', i.수리완료일시], ['출고', i.출고일시]]
+    .filter(t => t[1]).map(t => t[0] + ' ' + String(t[1]).slice(5)).join(' · ');
+  let acts = '', late = '';
+  const waitH = hoursSince(i.입고일시);
+  if (mode === 'call' && String(i.메모 || '').indexOf('[견적변경') >= 0) late += '<div class="late">🔁 수리하다 견적이 바뀌었어요 — 다시 전화해 주세요</div>';
+  if (mode === 'call' && waitH >= 24) late += '<div class="late">⏰ 들어온 지 ' + Math.floor(waitH / 24) + '일 넘었어요 — 먼저 전화해 주세요</div>';
+  if (mode === 'call') {
+    acts = '<button class="ok" data-act="accept" data-id="' + id + '">수락</button>' +
+           '<button class="no" data-act="cancel" data-id="' + id + '">취소</button>' +
+           '<button class="small" data-act="edit" data-id="' + id + '">고치기</button>';
+  } else if (mode === 'repair') {
+    acts = '<button class="ok" data-act="done" data-id="' + id + '">수리 끝</button>' +
+           '<button class="small" data-act="requote" data-id="' + id + '">💬 견적 바뀜</button>' +
+           '<button class="small" data-act="cancel" data-id="' + id + '">취소</button>' +
+           '<button class="small" data-act="edit" data-id="' + id + '">고치기</button>';
+  } else if (mode === 'sent' || mode === 'find') {
+    acts = (i.상태 !== '견적대기' ? '<button class="small" data-act="undo" data-id="' + id + '">↶ 한 단계 되돌리기</button>' : '') +
+           '<button class="small" data-act="edit" data-id="' + id + '">고치기</button>' +
+           (i.전표번호 ? '<button class="small" data-act="print" data-slip="' + esc(i.전표번호) + '">🖨 전표 ' + esc(i.전표번호) + '번</button>' : '');
+  }
+  const pick = mode === 'ship';
+  const sel = pick && state.picked.has(String(i.접수번호));
+  return '<div class="card st-' + esc(i.상태) + (pick ? ' pick' : '') + (sel ? ' sel' : '') + '"' + (pick ? ' data-pick="' + id + '"' : '') + '>' +
+    '<div class="num">' + (pick ? '<div class="check">' + (sel ? '✓' : '') + '</div>' : '') + id + '<small>' + esc(i.거래처) + ' · 묶음' + esc(i.묶음번호) + '</small></div>' +
+    '<div class="body">' +
+      '<div class="what">' + esc(i.기계명 || '(기계명 없음)') + (i.모델 ? '<span class="model">' + esc(i.모델) + '</span>' : '') +
+        ' <span class="chip ' + esc(i.상태) + '">' + esc(i.상태) + '</span></div>' +
+      (i.증상 ? '<div class="sym">' + esc(i.증상) + '</div>' : '') +
+      '<div class="row" style="gap:18px;margin-top:4px">' + phone + priceTxt + '</div>' +
+      (i.메모 ? '<div class="meta">📝 ' + esc(i.메모) + '</div>' : '') + late +
+      '<div class="meta">' + esc(times) + (i.전표번호 ? ' · 전표 ' + esc(i.전표번호) + '번(' + esc(i.출고방식) + ')' : '') + '</div>' +
+    '</div>' +
+    (acts ? '<div class="acts">' + acts + '</div>' : '') +
+  '</div>';
+}
+
+// ───────────────────────── 접수 (음성) ─────────────────────────
+
+const F = { phone: 'fPhone', price: 'fPrice', machine: 'fMachine', model: 'fModel', symptom: 'fSymptom', memo: 'fMemo' };
+let rawText = '';
+
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, recOn = false, finalText = '';
+if (!SR) {
+  $('micBtn').disabled = true;
+  $('micHelp').innerHTML = '이 브라우저는 음성인식이 안 돼요. <b>크롬</b>으로 열거나, 아래 칸을 누르고 <b>윈도우키 + H</b>로 말하세요.';
+}
+function setHeard(fin, interim) {
+  $('heard').innerHTML = (fin || interim) ? esc(fin) + ' <span class="interim">' + esc(interim || '') + '</span>' : '<span class="muted">말한 내용이 여기에 나와요.</span>';
+}
+$('micBtn').addEventListener('click', () => {
+  if (!SR) return;
+  if (recOn) { rec.stop(); return; }
+  rec = new SR();
+  rec.lang = 'ko-KR'; rec.continuous = true; rec.interimResults = true;
+  finalText = '';
+  rec.onstart = () => { recOn = true; $('micBtn').classList.add('rec'); $('micBtn').innerHTML = '⏹<br>다 말했으면<br>누르기'; setHeard('', '듣고 있어요…'); };
+  rec.onresult = ev => {
+    let interim = '';
+    for (let k = ev.resultIndex; k < ev.results.length; k++) {
+      const r = ev.results[k];
+      if (r.isFinal) finalText += r[0].transcript + ' '; else interim += r[0].transcript;
+    }
+    setHeard(finalText, interim);
+  };
+  rec.onerror = ev => {
+    const m = { 'not-allowed': '마이크 사용이 막혀 있어요. 주소창 왼쪽 자물쇠 → 마이크 허용', 'no-speech': '말소리가 안 들렸어요. 다시 눌러 주세요.',
+      'audio-capture': '마이크가 연결되어 있지 않아요.', network: '음성인식은 인터넷이 필요해요.' }[ev.error];
+    toast(m || ('음성인식 오류: ' + ev.error), { err: true, ms: 6000 });
+  };
+  rec.onend = () => {
+    recOn = false; $('micBtn').classList.remove('rec'); $('micBtn').innerHTML = '🎤<br>누르고 말하기';
+    const t = finalText.trim();
+    setHeard(t, '');
+    if (t) parseText(t);
+  };
+  try { rec.start(); } catch (e) { fail(e); }
+});
+
+$('parseBtn').addEventListener('click', () => { const t = $('typeIn').value.trim(); if (t) { setHeard(t, ''); parseText(t); } });
+$('typeIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('parseBtn').click(); });
+
+async function parseText(text) {
+  rawText = (rawText ? rawText + ' / ' : '') + text;
+  try {
+    $('aiTag').textContent = '(칸 나누는 중…)';
+    const p = await api('parse', { text });
+    // 새로 들은 값이 있는 칸만 채움 (나눠서 말해도 됨)
+    ['phone', 'machine', 'model', 'symptom'].forEach(k => { if (p[k]) $(F[k]).value = p[k]; });
+    if (p.price != null && p.price !== '') $(F.price).value = Number(p.price).toLocaleString('ko-KR');
+    $('aiTag').textContent = p.ai ? '(AI가 나눴어요 — 틀리면 고쳐 주세요)' : '(자동으로 나눴어요 — 틀리면 고쳐 주세요)';
+    checkPrice();
+  } catch (e) { $('aiTag').textContent = ''; fail(e); }
+}
+
+// ───────────────────────── 접수 (명판 사진) ─────────────────────────
+// 폰: 카메라가 바로 열림 / PC: 사진 파일 고르기. 사진은 줄여서 AI에만 보내고 저장하지 않음.
+$('camBtn').addEventListener('click', () => { $('camIn').value = ''; $('camIn').click(); });
+$('camIn').addEventListener('change', async () => {
+  const file = $('camIn').files && $('camIn').files[0];
+  if (!file) return;
+  let shot;
+  try { shot = await shrinkImage(file, 1600); } catch (e) { toast('사진을 열 수 없어요. 다시 찍어 주세요.', { err: true }); return; }
+  $('heard').innerHTML = '<img class="shot" src="' + shot.url + '" alt="찍은 명판"><span class="interim">사진 읽는 중…</span>';
+  $('camBtn').disabled = true;
+  $('aiTag').textContent = '(사진 읽는 중…)';
+  try {
+    const r = await api('photo', { image: shot.base64, mime: 'image/jpeg' });
+    if (r.machine) $(F.machine).value = r.machine;
+    if (r.model) $(F.model).value = r.model;
+    if (r.serial && $(F.memo).value.indexOf(r.serial) < 0) $(F.memo).value = ($(F.memo).value.trim() + ' 제조번호 ' + r.serial).trim();
+    rawText = (rawText ? rawText + ' / ' : '') + '[사진] ' + (r.text || [r.machine, r.model].join(' '));
+    $('heard').innerHTML = '<img class="shot" src="' + shot.url + '" alt="찍은 명판">' +
+      (r.ok ? '읽은 글자: ' + esc(r.text || [r.machine, r.model].join(' ')) : '<span class="warn">명판 글자를 잘 못 읽었어요. 가까이서, 빛 반사 없이 다시 찍어 주세요.</span>');
+    $('aiTag').textContent = r.sample ? '(체험용 예시 결과 — 진짜로 읽으려면 ⚙ 설정에 제미나이 키)' : r.ok ? '(사진에서 읽었어요 — 틀리면 고쳐 주세요)' : '';
+    if (r.ok) toast('기계명·모델을 채웠어요. 증상·견적·전화는 말하거나 써 주세요.');
+    checkPrice();
+  } catch (e) {
+    $('aiTag').textContent = '';
+    $('heard').innerHTML = '<img class="shot" src="' + shot.url + '" alt="찍은 명판">';
+    fail(e);
+  } finally { $('camBtn').disabled = false; }
+});
+
+// 폰 사진(수 MB)을 긴 쪽 maxSide 픽셀 JPEG로 줄임 → 전송 빠르고 AI 무료 한도 안에
+function shrinkImage(file, maxSide) {
+  return new Promise((resolve, reject) => {
+    const img = new Image(), src = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(src);
+      const url = c.toDataURL('image/jpeg', 0.85);
+      resolve({ url, base64: url.split(',')[1] });
+    };
+    img.onerror = () => { URL.revokeObjectURL(src); reject(new Error('image')); };
+    img.src = src;
+  });
+}
+
+function checkPrice() {
+  $('priceWarn').classList.toggle('hidden', !!$('fPrice').value.trim());
+  $('phoneWarn').classList.toggle('hidden', !!$('fPhone').value.trim() || (!$('fMachine').value.trim() && !$('fSymptom').value.trim()));
+}
+$('fPrice').addEventListener('input', checkPrice);
+$('fPhone').addEventListener('input', checkPrice);
+
+function clearForm() {
+  Object.values(F).forEach(id => { $(id).value = ''; });
+  $('typeIn').value = ''; rawText = ''; $('aiTag').textContent = ''; setHeard('', ''); $('priceWarn').classList.add('hidden'); $('phoneWarn').classList.add('hidden');
+}
+$('clearBtn').addEventListener('click', clearForm);
+
+$('fKeepBatch').addEventListener('change', () => {
+  if (!$('fKeepBatch').checked) { state.batch = null; state.batchClient = null; state.batchCount = 0; }
+  renderClients();
+});
+function updateBatchInfo() {
+  $('batchInfo').innerHTML = state.batch ? '묶음 <b>' + state.batch + '</b>번 · 지금까지 ' + state.batchCount + '개' : ($('fKeepBatch').checked ? '첫 공구를 저장하면 묶음이 생겨요' : '');
+}
+
+$('saveBtn').addEventListener('click', async () => {
+  const v = k => $(F[k]).value.trim();
+  if (!v('machine') && !v('symptom') && !v('phone')) { toast('내용이 비어 있어요. 먼저 말하거나 써 주세요.', { err: true }); return; }
+  if (!v('price') && !confirmNoPrice()) return;
+  const client = $('fClient').value;
+  $('saveBtn').disabled = true;
+  try {
+    const r = await api('addItem', {
+      client, batch: state.batch || '', phone: v('phone'), price: v('price').replace(/,/g, ''),
+      machine: v('machine'), model: v('model'), symptom: v('symptom'), memo: v('memo'), raw: rawText,
+    });
+    localStorage.setItem(LS.LAST_CLIENT, client);
+    if ($('fKeepBatch').checked) { state.batch = r.batch; state.batchClient = client; state.batchCount++; }
+    showBigNumber(r.id, client, v('machine'), v('phone'));
+    speak('접수 번호 ' + r.id + '번');
+    clearForm();
+    loadBoard(true);
+  } catch (e) { fail(e); }
+  finally { $('saveBtn').disabled = false; }
+});
+
+let noPriceOk = false;
+function confirmNoPrice() {
+  if (noPriceOk) { noPriceOk = false; return true; }
+  openDialog('<h2>견적이 비어 있어요</h2><p>견적 없이 저장할까요? 나중에 "전화할 곳"에서 꼭 채워 주세요.</p>' +
+    '<div class="btns"><button id="npBack" class="primary">견적 쓰러 가기</button><button id="npGo">그냥 저장</button></div>');
+  $('npBack').onclick = () => { closeDialog(); $('fPrice').focus(); };
+  $('npGo').onclick = () => { closeDialog(); noPriceOk = true; $('saveBtn').click(); };
+  return false;
+}
+
+function speak(text) {
+  if (localStorage.getItem(LS.SPEAK) === '0' || !window.speechSynthesis) return;
+  try { const u = new SpeechSynthesisUtterance(text); u.lang = 'ko-KR'; u.rate = 0.9; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { /* 소리 안 나도 괜찮음 */ }
+}
+
+function showBigNumber(id, client, machine, phone) {
+  $('dialog').dataset.sticky = '1';
+  openDialog('<div class="bignum"><p>공구에 이 번호를 크게 적어 주세요</p><div class="n">' + esc(id) + '</div>' +
+    '<p>' + ['<b>' + esc(client) + '</b>', esc(machine || ''), phone ? '뒷자리 ' + esc(tail4(phone)) : ''].filter(Boolean).join(' · ') + '</p>' +
+    (state.batch ? '<p class="muted">묶음 ' + esc(state.batch) + '번 (' + state.batchCount + '번째)</p>' : '') +
+    '<div class="btns" style="justify-content:center"><button class="primary" id="bnOk" style="font-size:26px;padding:16px 40px">적었어요</button></div></div>');
+  $('bnOk').onclick = () => { delete $('dialog').dataset.sticky; closeDialog(); };
+  $('bnOk').focus();
+}
+
+$('addClientBtn').addEventListener('click', () => {
+  openDialog('<h2>거래처 추가</h2><label for="ncName">거래처 이름</label><input id="ncName">' +
+    '<div class="btns"><button id="ncCancel">닫기</button><button class="primary" id="ncOk">추가</button></div>');
+  $('ncName').focus();
+  $('ncCancel').onclick = closeDialog;
+  $('ncOk').onclick = async () => {
+    const name = $('ncName').value.trim(); if (!name) return;
+    try { state.clients = await api('addClient', { name }); closeDialog(); $('fClient').value = name; renderClients(); $('fClient').value = name; }
+    catch (e) { fail(e); }
+  };
+});
+
+// ───────────────────────── 상태 바꾸기 / 되돌리기 / 고치기 ─────────────────────────
+
+const ACT_MSG = { accept: '수락했어요', cancel: '취소했어요', done: '수리 끝으로 옮겼어요' };
+
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button[data-act]');
+  if (!b) return;
+  const id = b.dataset.id, act = b.dataset.act;
+  const item = findItem(id);
+  if (act === 'edit') return editItem(item || await fetchItem(id));
+  if (act === 'print') return printSlip(b.dataset.slip);
+  if (act === 'undo') return doUndo(id);
+  if (act === 'requote') return askRequote(item || await fetchItem(id));
+  if (act === 'accept' && item && (item.견적 === '' || item.견적 == null)) return askPriceThenAccept(item);
+  if (act === 'cancel' && item && item.상태 === '수리중') {
+    if (!await confirmBox(id + '번은 이미 수리 중이에요. 그래도 취소할까요?')) return;
+  }
+  b.disabled = true;
+  try {
+    const r = await api('setStatus', { id, action: act });
+    replaceItem(r);
+    toast(id + '번 ' + ACT_MSG[act], { undoId: id });
+  } catch (err) { fail(err); b.disabled = false; }
+});
+
+function findItem(id) { return state.items.find(i => String(i.접수번호) === String(id)) || lastFind.find(i => String(i.접수번호) === String(id)); }
+async function fetchItem(id) { const r = await api('search', { q: String(id) }); return r.find(i => String(i.접수번호) === String(id)); }
+function replaceItem(r) {
+  const k = state.items.findIndex(i => String(i.접수번호) === String(r.접수번호));
+  if (k >= 0) state.items[k] = r; else state.items.push(r);
+  const f = lastFind.findIndex(i => String(i.접수번호) === String(r.접수번호));
+  if (f >= 0) { lastFind[f] = r; renderFind(); }
+  renderAll();
+}
+
+async function doUndo(id) {
+  try { const r = await api('undo', { id }); replaceItem(r); toast(id + '번을 "' + r.상태 + '"(으)로 되돌렸어요'); loadBoard(true); }
+  catch (e) { fail(e); }
+}
+
+function confirmBox(msg) {
+  return new Promise(res => {
+    openDialog('<h2>확인</h2><p style="white-space:pre-line">' + esc(msg) + '</p><div class="btns"><button id="cbNo">아니요</button><button class="no" id="cbYes">네</button></div>');
+    $('cbNo').onclick = () => { closeDialog(); res(false); };
+    $('cbYes').onclick = () => { closeDialog(); res(true); };
+  });
+}
+
+function askRequote(item) {
+  if (!item) return;
+  openDialog('<h2>' + esc(item.접수번호) + '번 견적이 바뀌었나요?</h2><p class="muted">' + esc(item.기계명) + ' ' + esc(item.증상) + '<br>지금 견적: <b>' + (won(item.견적) || '없음') + '</b></p>' +
+    '<label for="rqPrice">새 견적 (원)</label><input id="rqPrice" inputmode="numeric" placeholder="예: 60000 또는 6만">' +
+    '<p class="muted">저장하면 "전화할 곳"으로 다시 옮겨져요. 고객에게 전화해서 다시 수락이나 취소를 눌러 주세요.</p>' +
+    '<div class="btns"><button id="rqNo">닫기</button><button class="primary" id="rqOk">새 견적 저장</button></div>');
+  $('rqPrice').focus();
+  $('rqNo').onclick = closeDialog;
+  $('rqOk').onclick = async () => {
+    const p = $('rqPrice').value.trim().replace(/,/g, '');
+    if (!p) { $('rqPrice').focus(); return; }
+    try { const r = await api('requote', { id: item.접수번호, price: p }); closeDialog(); replaceItem(r); toast(item.접수번호 + '번 견적을 ' + won(r.견적) + '(으)로 바꾸고 "전화할 곳"으로 옮겼어요'); }
+    catch (e) { fail(e); }
+  };
+}
+
+function askPriceThenAccept(item) {
+  openDialog('<h2>' + esc(item.접수번호) + '번 견적을 먼저 적어 주세요</h2><p class="muted">' + esc(item.기계명) + ' ' + esc(item.증상) + '</p>' +
+    '<label for="apPrice">견적 (원)</label><input id="apPrice" inputmode="numeric" placeholder="예: 45000 또는 4만5천">' +
+    '<div class="btns"><button id="apNo">닫기</button><button class="ok" id="apOk">견적 저장하고 수락</button></div>');
+  $('apPrice').focus();
+  $('apNo').onclick = closeDialog;
+  $('apOk').onclick = async () => {
+    const p = $('apPrice').value.trim().replace(/,/g, '');
+    if (!p) { $('apPrice').focus(); return; }
+    try {
+      await api('updateItem', { id: item.접수번호, fields: { 견적: p } });
+      const r = await api('setStatus', { id: item.접수번호, action: 'accept' });
+      closeDialog(); replaceItem(r); toast(item.접수번호 + '번 수락했어요 (' + won(r.견적) + ')', { undoId: item.접수번호 });
+    } catch (e) { fail(e); }
+  };
+}
+
+function editItem(item) {
+  if (!item) { toast('항목을 찾을 수 없어요', { err: true }); return; }
+  const opts = (state.clients.length ? state.clients : [item.거래처]).map(n => '<option' + (n === item.거래처 ? ' selected' : '') + '>' + esc(n) + '</option>').join('');
+  const inp = (k, lab, extra) => '<label>' + lab + '</label><input data-f="' + k + '" value="' + esc(item[k]) + '"' + (extra || '') + '>';
+  openDialog('<h2>' + esc(item.접수번호) + '번 고치기 <span class="chip ' + esc(item.상태) + '">' + esc(item.상태) + '</span></h2>' +
+    '<label>거래처</label><select data-f="거래처">' + opts + '</select>' +
+    inp('고객전화', '고객 전화', ' inputmode="tel"') + inp('견적', '견적 (원)', ' inputmode="numeric"') +
+    inp('기계명', '기계명') + inp('모델', '모델') + inp('증상', '증상') + inp('메모', '메모') +
+    (item.원본음성 ? '<p class="muted">처음 말한 내용: ' + esc(item.원본음성) + '</p>' : '') +
+    '<div class="btns"><button id="edNo">닫기</button><button class="primary" id="edOk">저장</button></div>');
+  $('edNo').onclick = closeDialog;
+  $('edOk').onclick = async () => {
+    const fields = {};
+    $('dialog').querySelectorAll('[data-f]').forEach(el => {
+      const k = el.dataset.f; let v = el.value.trim();
+      if (k === '견적') v = v.replace(/,/g, '');
+      if (String(item[k] == null ? '' : item[k]) !== v) fields[k] = v;
+    });
+    if (!Object.keys(fields).length) { closeDialog(); return; }
+    try { const r = await api('updateItem', { id: item.접수번호, fields }); closeDialog(); replaceItem(r); toast(item.접수번호 + '번 고쳤어요'); }
+    catch (e) { fail(e); }
+  };
+}
+
+// ───────────────────────── 보내기 ─────────────────────────
+
+function renderBalances() {
+  const names = [...new Set(state.clients.concat(Object.keys(state.balances || {})))].filter(c => c !== '직접');
+  $('balanceList').innerHTML = names.length ? names.map(c => {
+    const b = Number((state.balances || {})[c]) || 0;
+    return '<div class="row" style="padding:10px 4px;border-bottom:1px solid var(--line)"><b style="flex:1;font-size:22px">' + esc(c) + '</b>' +
+      '<span style="font-size:22px;font-weight:800;' + (b > 0 ? 'color:var(--red)' : '') + '">' + won(b) + '</span>' +
+      '<button class="small" data-pay="' + esc(c) + '">💰 입금 받음</button></div>';
+  }).join('') : '<div class="empty">거래처가 없어요</div>';
+}
+$('balanceList').addEventListener('click', e => { const b = e.target.closest('[data-pay]'); if (b) askPayment(b.dataset.pay); });
+
+function askPayment(client) {
+  const bal = Number((state.balances || {})[client]) || 0;
+  openDialog('<h2>💰 ' + esc(client) + ' 입금 받음</h2><p class="muted">지금 밀린 금액: <b>' + won(bal) + '</b></p>' +
+    '<label for="pyAmt">받은 금액 (원)</label><input id="pyAmt" inputmode="numeric" value="' + (bal > 0 ? bal.toLocaleString('ko-KR') : '') + '">' +
+    '<label for="pyMethod">받은 곳</label><select id="pyMethod"><option>법인 통장</option><option>엄마 통장</option><option>현금</option><option>카드</option></select>' +
+    '<label for="pyMemo">메모</label><input id="pyMemo" placeholder="예: 11월분">' +
+    '<div class="btns"><button id="pyNo">닫기</button><button class="ok" id="pyOk">입금 저장</button></div>');
+  $('pyNo').onclick = closeDialog;
+  $('pyOk').onclick = async () => {
+    const amount = $('pyAmt').value.trim().replace(/,/g, '');
+    if (!amount) { $('pyAmt').focus(); return; }
+    try {
+      state.balances = await api('addPayment', { client, amount, method: $('pyMethod').value, memo: $('pyMemo').value.trim() });
+      closeDialog(); renderBalances(); toast(client + ' 입금 ' + won(Number(amount) || amount) + ' 저장했어요. 남은 금액 ' + won(state.balances[client] || 0));
+    } catch (e) { fail(e); }
+  };
+}
+
+function renderShip(ship) {
+  renderBalances();
+  if (!ship.length) { $('shipList').innerHTML = '<div class="empty">보낼 공구가 없어요</div>'; updateShipBar(); return; }
+  const groups = {};
+  ship.forEach(i => { (groups[i.거래처] = groups[i.거래처] || []).push(i); });
+  $('shipList').innerHTML = Object.keys(groups).sort().map(c => {
+    const list = groups[c].sort((a, b) => a.접수번호 - b.접수번호);
+    const sum = list.filter(i => i.상태 === '수리완료').reduce((s, i) => s + (Number(i.견적) || 0), 0);
+    return '<div class="shipgroup"><h3><span class="grow">' + esc(c) + ' <span class="muted">(' + list.length + '개 · 수리 ' + won(sum) + ')</span>' +
+      (c === '직접' ? '<br><span class="muted" style="font-size:16px;font-weight:400">손님이 찾으러 오면 그 공구만 골라서 "찾아감 처리"</span>' : '') + '</span>' +
+      '<button class="small" data-pickall="' + esc(c) + '">전부 고르기</button></h3>' +
+      '<div class="list">' + list.map(i => card(i, 'ship')).join('') + '</div></div>';
+  }).join('');
+  updateShipBar();
+}
+
+$('shipList').addEventListener('click', e => {
+  const all = e.target.closest('[data-pickall]');
+  if (all) {
+    const c = all.dataset.pickall;
+    state.picked.clear();
+    state.items.filter(i => canShip(i) && i.거래처 === c).forEach(i => state.picked.add(String(i.접수번호)));
+    renderAll(); return;
+  }
+  const el = e.target.closest('[data-pick]');
+  if (!el || e.target.closest('a')) return;
+  const id = el.dataset.pick;
+  if (state.picked.has(id)) state.picked.delete(id);
+  else {
+    const it = findItem(id);
+    const other = [...state.picked].map(findItem).find(x => x && x.거래처 !== it.거래처);
+    if (other) { toast('거래처가 다른 공구는 따로 보내야 해요. 먼저 "선택 해제"를 눌러 주세요.', { err: true }); return; }
+    state.picked.add(id);
+  }
+  renderAll();
+});
+
+function updateShipBar() {
+  const sel = [...state.picked].map(findItem).filter(Boolean);
+  $('shipBar').classList.toggle('hidden', !(state.tab === 'ship' && sel.length));
+  if (!sel.length) return;
+  // 직접 손님은 본인이 찾으러 옴 → 기본 방식 "손님 찾아감"
+  if (state.shipClient !== sel[0].거래처) {
+    state.shipClient = sel[0].거래처;
+    $('shipMethod').value = sel[0].거래처 === '직접' ? '손님 찾아감' : '택배';
+    $('shipPaid').value = '';
+    state.paidTouched = false;
+  }
+  $('shipGo').textContent = sel[0].거래처 === '직접' ? '찾아감 처리' : '보내기';
+  const rep = sel.filter(i => i.상태 === '수리완료'), ret = sel.filter(i => i.상태 === '취소');
+  const sum = rep.reduce((s, i) => s + (Number(i.견적) || 0), 0);
+  const vat = shopInfo().vat, charge = sum + (vat ? rep.reduce((s, i) => s + Math.floor((Number(i.견적) || 0) * 0.1), 0) : 0);
+  // 직접 손님은 찾아갈 때 바로 계산하므로 받은 돈 칸을 청구액으로 미리 채움
+  if (sel[0].거래처 === '직접' && !state.paidTouched) $('shipPaid').value = charge ? charge.toLocaleString('ko-KR') : '';
+  $('shipSum').innerHTML = '<b>' + esc(sel[0].거래처) + '</b> · 수리 ' + rep.length + '개 ' + won(sum) + (ret.length ? ' · 반송 ' + ret.length + '개' : '') + (vat && charge !== sum ? '<br>부가세 포함 ' + won(charge) : '');
+}
+$('shipPaid').addEventListener('input', () => { state.paidTouched = true; });
+$('shipClear').addEventListener('click', () => { state.picked.clear(); state.shipClient = null; renderAll(); });
+
+$('shipGo').addEventListener('click', async () => {
+  const ids = [...state.picked].map(Number);
+  if (!ids.length) return;
+  const sel = ids.map(findItem);
+  const q = sel[0].거래처 === '직접' ? ids.join(', ') + '번을 손님이 찾아간 것으로 처리할까요?' : sel[0].거래처 + '에 ' + ids.length + '개를 "' + $('shipMethod').value + '"(으)로 보낼까요?\n(' + ids.join(', ') + '번)';
+  if (!await confirmBox(q)) return;
+  try {
+    const r = await api('ship', { ids, method: $('shipMethod').value, vat: shopInfo().vat, paid: $('shipPaid').value.replace(/,/g, '').trim() });
+    $('shipPaid').value = ''; state.paidTouched = false;
+    state.picked.clear(); state.shipClient = null;
+    openDialog('<h2>' + (sel[0].거래처 === '직접' ? '찾아감 처리했어요' : '보냈어요') + ' — 전표 ' + esc(r.slipNo) + '번</h2>' +
+      '<p style="font-size:24px">수리 ' + r.repaired + '개 · 반송 ' + r.returned + '개<br>이번 청구 <b>' + won(r.charge != null ? r.charge : r.total) + '</b>' + (r.tax ? ' <span class="muted">(부가세 ' + won(r.tax) + ' 포함)</span>' : '') + '</p>' +
+      (r.prev != null ? '<p style="font-size:20px">전잔금 ' + won(r.prev) + ' · 입금 ' + won(r.paid) + ' · <b>잔액 ' + won(r.balance) + '</b></p>' : '') +
+      '<p class="muted">잘못 보냈으면 "최근 3일 동안 보낸 것"에서 하나씩 되돌릴 수 있어요.</p>' +
+      '<div class="btns"><button id="shOk">닫기</button><button class="primary" id="shPrint" style="font-size:22px">🖨 전표 인쇄 (2장)</button></div>');
+    $('shOk').onclick = closeDialog;
+    $('shPrint').onclick = () => { closeDialog(); printSlip(r.slipNo); };
+    loadBoard(true);
+  } catch (e) { fail(e); }
+});
+
+// ───────────────────────── 찾기 ─────────────────────────
+
+let lastFind = [];
+async function doFind() {
+  const q = $('q').value.trim();
+  if (!q) return;
+  try { lastFind = await api('search', { q }); renderFind(); } catch (e) { fail(e); }
+}
+function renderFind() {
+  $('findList').innerHTML = lastFind.length ? '<p class="muted">' + lastFind.length + '건 찾았어요</p>' + lastFind.map(i => card(i, 'find')).join('') : '<div class="empty">찾는 게 없어요</div>';
+}
+$('findBtn').addEventListener('click', doFind);
+$('q').addEventListener('keydown', e => { if (e.key === 'Enter') doFind(); });
+
+// ───────────────────────── 설정 ─────────────────────────
+
+function updateModeTag() {
+  const t = $('modeTag');
+  if (isDemo()) { t.textContent = '체험 모드'; t.className = 'mode demo'; }
+  else { t.textContent = '시트 연결됨'; t.className = 'mode'; }
+}
+
+function openSettings(first) {
+  if (first) $('dialog').dataset.sticky = '1';
+  openDialog('<h2>' + (first ? '처음 설정' : '설정') + '</h2>' +
+    (first ? '<div style="background:#fff7e0;border-radius:12px;padding:14px;margin:10px 0">' +
+      '<b>아직 구글 시트가 없으면</b> 체험 모드로 먼저 써 보세요. 이 브라우저 안에만 저장되고, 나중에 시트를 연결하면 그때부터 진짜 장부로 바뀌어요.' +
+      '<div style="margin-top:10px"><button class="primary" id="sDemoBig" style="width:100%;font-size:22px">체험 모드로 시작</button></div></div>' : '') +
+    '<p class="muted">시트가 준비됐으면, 웹 앱으로 배포할 때 받은 <b>웹 앱 주소</b>와, 시트 🔧 수리점 메뉴 &gt; 접속 코드 보기의 <b>접속 코드</b>를 넣으세요. 이 컴퓨터에 저장돼요.</p>' +
+    '<label for="sUrl">웹 앱 주소</label><input id="sUrl" placeholder="https://script.google.com/macros/s/…/exec" value="' + esc(localStorage.getItem(LS.URL) || '') + '">' +
+    '<label for="sTok">접속 코드</label><input id="sTok" value="' + esc(localStorage.getItem(LS.TOKEN) || '') + '">' +
+    '<p id="sMsg" class="muted"></p>' +
+    (first ? '' : '<p><button id="sShop">🏪 가게 정보 (전표에 찍히는 내용)</button></p>') +
+    (first ? '' : '<hr style="border:0;border-top:2px solid var(--line);margin:18px 0 4px"><h2 style="font-size:22px">화면</h2>' +
+      '<label class="row" style="font-weight:400"><input type="checkbox" id="sSimple" style="width:26px;height:26px"' + (localStorage.getItem(LS.SIMPLE) === '1' ? ' checked' : '') + '> 간단 화면 (접수 + 전화할 곳만 보이기)</label>' +
+      '<label class="row" style="font-weight:400"><input type="checkbox" id="sSpeak" style="width:26px;height:26px"' + (localStorage.getItem(LS.SPEAK) === '0' ? '' : ' checked') + '> 접수번호를 소리로 읽어 주기</label>' +
+      (isDemo() ? '<label for="sGem">체험 모드 사진 인식용 제미나이 API 키 (선택)</label><input id="sGem" placeholder="없으면 예시 결과가 나와요" value="' + esc(localStorage.getItem(LS.GEMINI) || '') + '">' +
+        '<p class="muted" style="margin:4px 0 0">aistudio.google.com 에서 받은 키. 이 브라우저에만 저장돼요. 시트를 연결하면 시트에 저장한 키를 써요.</p>' : '') +
+      '<label for="sZoom">글씨 크기</label><select id="sZoom">' + [['1', '보통'], ['1.15', '크게'], ['1.3', '아주 크게']].map(z => '<option value="' + z[0] + '"' + ((localStorage.getItem(LS.ZOOM) || '1') === z[0] ? ' selected' : '') + '>' + z[1] + '</option>').join('') + '</select>') +
+    '<div class="btns" style="justify-content:space-between">' +
+      (first ? '<span></span>' : '<button id="sDemo">' + (isDemo() ? '체험 데이터 처음으로' : '체험 모드로 바꾸기') + '</button>') +
+      '<span class="row">' + (first ? '' : '<button id="sClose">닫기</button>') + '<button class="primary" id="sSave">연결하기</button></span>' +
+    '</div>');
+  if (!first) {
+    $('sClose').onclick = closeDialog;
+    $('sShop').onclick = openShopInfo;
+    $('sSimple').onchange = () => { localStorage.setItem(LS.SIMPLE, $('sSimple').checked ? '1' : '0'); applyView(); };
+    $('sSpeak').onchange = () => { localStorage.setItem(LS.SPEAK, $('sSpeak').checked ? '1' : '0'); if ($('sSpeak').checked) speak('소리 켰어요'); };
+    if ($('sGem')) $('sGem').onchange = () => { const v = $('sGem').value.trim(); v ? localStorage.setItem(LS.GEMINI, v) : localStorage.removeItem(LS.GEMINI); toast(v ? '사진 인식 키를 저장했어요' : '키를 지웠어요 (예시 결과로)'); };
+    $('sZoom').onchange = () => { localStorage.setItem(LS.ZOOM, $('sZoom').value); applyView(); };
+  }
+  const startDemo = () => {
+    if (isDemo()) {
+      localStorage.removeItem(LS.DEMO_DB);
+    }
+    localStorage.setItem(LS.DEMO, '1');
+    delete $('dialog').dataset.sticky; closeDialog(); afterConfig();
+  };
+  if ($('sDemo')) $('sDemo').onclick = startDemo;
+  if ($('sDemoBig')) $('sDemoBig').onclick = startDemo;
+  $('sSave').onclick = async () => {
+    const url = $('sUrl').value.trim(), tok = $('sTok').value.trim();
+    if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(url)) { $('sMsg').innerHTML = '<span class="warn">주소는 https://script.google.com/… 으로 시작해야 해요.</span>'; return; }
+    if (!tok) { $('sMsg').innerHTML = '<span class="warn">접속 코드를 넣어 주세요.</span>'; return; }
+    const prev = [localStorage.getItem(LS.URL), localStorage.getItem(LS.TOKEN), localStorage.getItem(LS.DEMO)];
+    localStorage.setItem(LS.URL, url); localStorage.setItem(LS.TOKEN, tok); localStorage.removeItem(LS.DEMO);
+    $('sMsg').textContent = '연결 확인 중…';
+    try {
+      const p = await api('ping');
+      delete $('dialog').dataset.sticky; closeDialog();
+      toast('연결됐어요' + (p.ai ? ' (AI 칸 나누기 켜짐)' : ' (AI 키 없음 — 간단 규칙으로 나눠요)'));
+      afterConfig();
+    } catch (e) {
+      [LS.URL, LS.TOKEN, LS.DEMO].forEach((k, n) => prev[n] == null ? localStorage.removeItem(k) : localStorage.setItem(k, prev[n]));
+      $('sMsg').innerHTML = '<span class="warn">연결 실패: ' + esc(e.message) + '</span>';
+    }
+  };
+}
+$('settingsBtn').addEventListener('click', () => openSettings(false));
+
+function applyView() {
+  document.body.classList.toggle('simple', localStorage.getItem(LS.SIMPLE) === '1');
+  document.body.style.zoom = localStorage.getItem(LS.ZOOM) || '1';
+  showTab(state.tab);
+}
+applyView();
+$('refreshBtn').addEventListener('click', () => loadBoard(false));
+
+function afterConfig() {
+  state.batch = null; state.batchClient = null; state.batchCount = 0; state.picked.clear(); lastFind = [];
+  $('fKeepBatch').checked = false; $('findList').innerHTML = '';
+  updateModeTag(); loadBoard(false);
+}
+
+// 다른 컴퓨터(아빠 폰 등)에서 바꾼 것도 보이도록 1분마다 조용히 새로고침
+setInterval(() => { if (configured() && document.visibilityState === 'visible' && $('overlay').classList.contains('hidden')) loadBoard(true); }, 60000);
+document.addEventListener('visibilitychange', () => { if (configured() && document.visibilityState === 'visible') loadBoard(true); });
+
+// ───────────────────────── 전표(거래명세서) 인쇄 ─────────────────────────
+// 이지폼 거래명세서와 같은 칸: 월일 / 품목 / 품명 / 규격 / 수량 / 단가 / 공급가액 / 세액 / 비고
+// A4 한 장에 공급받는자 보관용(거래처용) + 공급자 보관용(가게 보관용) 2장. 줄이 많으면 장마다 따로 인쇄.
+LS.SHOP = 'repair.shop';
+const SHOP_FIELDS = [['bizNo', '등록번호'], ['name', '상호'], ['owner', '성명(대표)'], ['addr', '주소'], ['type', '업태'], ['item', '종목'], ['tel', '전화'], ['fax', '팩스']];
+function shopInfo() { try { return Object.assign({ vat: true }, JSON.parse(localStorage.getItem(LS.SHOP) || '{}')); } catch (e) { return { vat: true }; } }
+
+function openShopInfo() {
+  const sh = shopInfo();
+  openDialog('<h2>🏪 가게 정보</h2><p class="muted">전표의 "공급자" 칸에 찍혀요. 이 컴퓨터에 저장돼요.</p>' +
+    SHOP_FIELDS.map(f => '<label>' + f[1] + '</label><input data-shop="' + f[0] + '" value="' + esc(sh[f[0]] || '') + '">').join('') +
+    '<label class="row" style="font-weight:400;margin-top:16px"><input type="checkbox" id="shVat" style="width:26px;height:26px"' + (sh.vat ? ' checked' : '') + '> 부가세(10%) 따로 계산 — 견적을 공급가액으로 보고 세액을 더함</label>' +
+    '<div class="btns"><button id="shpNo">닫기</button><button class="primary" id="shpOk">저장</button></div>');
+  $('shpNo').onclick = closeDialog;
+  $('shpOk').onclick = () => {
+    const o = { vat: $('shVat').checked };
+    $('dialog').querySelectorAll('[data-shop]').forEach(el => { o[el.dataset.shop] = el.value.trim(); });
+    localStorage.setItem(LS.SHOP, JSON.stringify(o)); closeDialog(); toast('가게 정보를 저장했어요');
+  };
+}
+
+const ROWS_HALF = 12; // A4 반 장에 들어가는 줄 수
+async function printSlip(no) {
+  try {
+    const d = await api('slip', { no });
+    const sh = shopInfo();
+    if (!sh.name) toast('⚙ 설정 > 가게 정보를 넣으면 전표에 가게 이름·주소가 찍혀요', { ms: 5000 });
+    const vat = d.slip.부가세 != null && d.slip.부가세 !== undefined ? d.slip.부가세 === '별도' : sh.vat;
+    const lines = d.items.map(lineOf.bind(null, vat));
+    sh.vat = vat;
+    const long = lines.length > ROWS_HALF;
+    $('printArea').innerHTML = ['공급받는자 보관용', '공급자 보관용'].map(c => slipHtml(d.slip, lines, sh, c, long)).join('');
+    setTimeout(() => window.print(), 50);
+  } catch (e) { fail(e); }
+}
+
+function lineOf(vat, i) {
+  const returned = i.상태 === '반송';
+  const price = returned ? 0 : (Number(i.견적) || 0);
+  const tax = vat ? Math.floor(price * 0.1) : 0;
+  const ph = String(i.고객전화 || '').replace(/\D/g, '');
+  const phTxt = ph.length >= 8 ? ph.slice(-8, -4) + '-' + ph.slice(-4) : ph;
+  return {
+    md: String(i.출고일시 || '').slice(5, 10).replace('-', '.'),
+    name: (i.기계명 || '') + (returned ? ' (반송)' : ' 수리') + (phTxt ? '-' + phTxt : ''),
+    model: i.모델 || '', qty: 1, unit: price, supply: price, tax,
+    note: '#' + i.접수번호,
+  };
+}
+
+function slipHtml(slip, lines, sh, copy, long) {
+  const n = v => Number(v || 0).toLocaleString('ko-KR');
+  const supply = lines.reduce((a, l) => a + l.supply, 0), tax = lines.reduce((a, l) => a + l.tax, 0);
+  const rows = lines.map(l => '<tr><td class="c">' + esc(l.md) + '</td><td>' + esc(l.name) + '</td><td>' + esc(l.model) + '</td><td class="c">' + l.qty +
+    '</td><td class="n">' + n(l.unit) + '</td><td class="n">' + n(l.supply) + '</td><td class="n">' + n(l.tax) + '</td><td>' + esc(l.note) + '</td></tr>').join('');
+  const pad = long ? '' : '<tr class="empty"><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>'.repeat(Math.max(0, ROWS_HALF - lines.length));
+  const sup = k => esc(sh[k] || '');
+  return '<div class="slip' + (long ? ' long' : '') + '">' +
+    '<div class="top"><div class="title"><div><h1>거래명세서</h1><div class="copy">(' + copy + ')</div></div>' +
+      '<div class="to">' + esc(slip.거래처) + ' 귀하</div>' +
+      '<div class="meta">발행일 ' + esc(String(slip.출고일시 || '').slice(0, 10)) + ' · 전표 ' + esc(slip.전표번호) + '번 · ' + esc(slip.출고방식 || '') + '</div></div>' +
+    '<table class="sup"><tr><th rowspan="4" style="width:6mm;writing-mode:vertical-rl">공급자</th><th>등록번호</th><td colspan="3" style="font-weight:700;font-size:11pt">' + sup('bizNo') + '</td></tr>' +
+      '<tr><th>상호</th><td>' + sup('name') + '</td><th>성명</th><td>' + sup('owner') + '</td></tr>' +
+      '<tr><th>주소</th><td colspan="3">' + sup('addr') + '</td></tr>' +
+      '<tr><th>업태</th><td>' + sup('type') + '</td><th>종목</th><td>' + sup('item') + '</td></tr>' +
+      '<tr><th colspan="2">전화</th><td>' + sup('tel') + '</td><th>팩스</th><td>' + sup('fax') + '</td></tr></table></div>' +
+    '<table class="sum"><tr><th>합계금액</th><td>' + n(supply + tax) + '원' + (sh.vat ? ' <span style="font-size:9pt;font-weight:400">(공급가액 ' + n(supply) + ' + 세액 ' + n(tax) + ')</span>' : '') + '</td></tr></table>' +
+    '<table class="lines"><tr><th style="width:11mm">월일</th><th>품명</th><th style="width:20mm">규격</th><th style="width:8mm">수량</th><th style="width:16mm">단가</th><th style="width:18mm">공급가액</th><th style="width:14mm">세액</th><th style="width:20mm">비고</th></tr>' +
+      rows + pad + '</table>' +
+    '<table class="foot"><tr><th>수리</th><td class="n">' + esc(slip.수리건수) + '건</td><th>반송</th><td class="n">' + esc(slip.반송건수) + '건</td>' +
+      '<th>공급가액</th><td class="n">' + n(supply) + '</td><th>세액</th><td class="n">' + n(tax) + '</td><th>인수자</th><td style="width:22mm"></td></tr></table>' +
+    '<table class="foot" style="margin-top:1mm"><tr><th>전잔금</th><td class="n">' + n(slip.전잔금) + '</td><th>이번 합계</th><td class="n">' + n(supply + tax) + '</td>' +
+      '<th>총계</th><td class="n">' + n((Number(slip.전잔금) || 0) + supply + tax) + '</td><th>입금</th><td class="n">' + n(slip.입금) + '</td>' +
+      '<th>잔액</th><td class="n" style="font-size:11pt">' + n((Number(slip.전잔금) || 0) + supply + tax - (Number(slip.입금) || 0)) + '</td></tr></table>' +
+  '</div>';
+}
+
+// =========================================================================
+//  체험 모드: Code.gs와 같은 규칙으로 브라우저 안에서만 동작하는 가짜 장부
+// =========================================================================
+const Demo = (() => {
+  const ST = { WAIT: '견적대기', REPAIR: '수리중', DONE: '수리완료', SHIPPED: '출고', CANCEL: '취소', RETURNED: '반송' };
+  const TR = {
+    accept: { from: [ST.WAIT], to: ST.REPAIR, stamp: '수락일시' },
+    cancel: { from: [ST.WAIT, ST.REPAIR], to: ST.CANCEL, stamp: '취소일시' },
+    done: { from: [ST.REPAIR], to: ST.DONE, stamp: '수리완료일시' },
+  };
+  const EDITABLE = ['거래처', '고객전화', '기계명', '모델', '증상', '견적', '메모'];
+  const p2 = n => ('0' + n).slice(-2);
+  const fmt = d => { d = new Date(d); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()); };
+  const s_ = v => v == null ? '' : String(v).trim();
+  const ago = h => new Date(Date.now() - h * 3600e3).toISOString();
+
+  function seed() {
+    const it = (id, b, c, ph, m, mo, sy, pr, st, extra) => Object.assign({ 접수번호: id, 묶음번호: b, 거래처: c, 고객전화: ph, 기계명: m, 모델: mo, 증상: sy, 견적: pr, 상태: st,
+      입고일시: ago(30), 수락일시: '', 취소일시: '', 수리완료일시: '', 출고일시: '', 전표번호: '', 출고방식: '', 메모: '', 원본음성: '' }, extra || {});
+    return {
+      clients: ['직접', '공구임대'], pays: [],
+      slips: [{ 전표번호: 1, 거래처: '공구임대', 출고일시: ago(24 * 6), 출고방식: '택배', 접수번호목록: '', 수리건수: 3, 반송건수: 0, 합계: 100000, 세액: 10000, 청구액: 110000, 부가세: '별도', 전잔금: 0, 입금: 0, 잔액: 110000 }],
+      items: [
+        it(1, 1, '공구임대', '010-2345-6789', '마끼다 그라인더', 'GA4030', '스위치 불량', 45000, ST.WAIT),
+        it(2, 1, '공구임대', '010-8765-4321', '보쉬 해머드릴', 'GBH2-26', '척 헐거움', '', ST.WAIT),
+        it(3, 1, '공구임대', '010-1111-2222', '디월트 임팩', 'DCF887', '배터리 접점', 30000, ST.REPAIR, { 수락일시: ago(20) }),
+        it(4, 2, '직접', '010-3333-1234', '마끼다 원형톱', 'HS7600', '브러시 교체', 25000, ST.DONE, { 수락일시: ago(20), 수리완료일시: ago(2) }),
+        it(5, 1, '공구임대', '010-5555-9999', '히타치 컷쏘', 'CR13V2', '모터 소손', 120000, ST.CANCEL, { 취소일시: ago(18) }),
+      ],
+    };
+  }
+  function db() { let d; try { d = JSON.parse(localStorage.getItem(LS.DEMO_DB)) || seed(); } catch (e) { d = seed(); } d.pays = d.pays || []; return d; }
+  function balances(d) {
+    const o = {};
+    d.slips.forEach(x => { if (x.거래처 !== '직접') o[x.거래처] = (o[x.거래처] || 0) + (Number(x.청구액 != null ? x.청구액 : x.합계) || 0); });
+    d.pays.forEach(x => { if (x.거래처 !== '직접') o[x.거래처] = (o[x.거래처] || 0) - (Number(x.금액) || 0); });
+    return o;
+  }
+  const taxOf = v => Math.floor((Number(v) || 0) * 0.1);
+  function save(d) { localStorage.setItem(LS.DEMO_DB, JSON.stringify(d)); }
+  function out(r) { const o = Object.assign({}, r); ['입고일시', '수락일시', '취소일시', '수리완료일시', '출고일시'].forEach(k => { if (o[k]) o[k] = fmt(o[k]); }); return o; }
+  function find(d, id) { const r = d.items.find(x => String(x.접수번호) === String(id)); if (!r) throw new Error(id + '번 접수를 찾을 수 없어요.'); return r; }
+  const maxOf = (arr, k) => arr.reduce((m, r) => Math.max(m, Number(r[k]) || 0), 0);
+
+  // ── Code.gs의 parseLocal_ / findPrice_ / parseKoreanNumber_ / normPhone_ 와 같은 규칙 ──
+  const KNUM = '0-9일이삼사오육칠팔구십백천만';
+  function parseKoreanNumber(s) {
+    s = String(s).replace(/[,\s]/g, ''); if (!s) return null;
+    const digit = { 영: 0, 공: 0, 일: 1, 이: 2, 삼: 3, 사: 4, 오: 5, 육: 6, 칠: 7, 팔: 8, 구: 9 }, small = { 십: 10, 백: 100, 천: 1000 };
+    let total = 0, section = 0, num = null;
+    for (let i = 0; i < s.length;) {
+      const ch = s[i];
+      if (/\d/.test(ch)) { let j = i; while (j < s.length && /\d/.test(s[j])) j++; num = parseInt(s.slice(i, j), 10); i = j; continue; }
+      if (ch in digit) { num = digit[ch]; i++; continue; }
+      if (ch in small) { section += (num === null ? 1 : num) * small[ch]; num = null; i++; continue; }
+      if (ch === '만') { section += (num || 0); total += (section || 1) * 10000; section = 0; num = null; i++; continue; }
+      return null;
+    }
+    return total + section + (num || 0);
+  }
+  function trimLead(s) { const d = s.search(/\d/); return d > 0 ? s.slice(d) : s.trim(); }
+  function findPrice(s) {
+    const re = new RegExp('([' + KNUM + ',\\s]*[' + KNUM + '])\\s*원', 'g'); let m, last = null;
+    while ((m = re.exec(s)) !== null) last = m;
+    if (last) { const v = parseKoreanNumber(trimLead(last[1])); if (v && v >= 100) return { value: v, match: last[0] }; }
+    const m2 = s.match(/(\d[\d,]*)\s*만(\s*\d+\s*천)?/);
+    if (m2) { const v = parseKoreanNumber(m2[0]); if (v) return { value: v, match: m2[0] }; }
+    return null;
+  }
+  function parseLocal(text) {
+    let rest = String(text || ''), phone = '';
+    const pm = rest.match(/(0\d{1,2})[\s.\-]*(\d{3,4})[\s.\-]*(\d{4})/);
+    if (pm) { phone = pm[1] + '-' + pm[2] + '-' + pm[3]; rest = rest.replace(pm[0], ' '); }
+    let price = null; const pr = findPrice(rest);
+    if (pr) { price = pr.value; rest = rest.replace(pr.match, ' '); }
+    rest = rest.replace(/[,，]+/g, ' ').replace(/\s+/g, ' ').trim();
+    let model = ''; const mm = rest.match(/\b[A-Za-z]{1,5}[\s\-]?\d{2,5}[A-Za-z]{0,4}\b/);
+    if (mm) model = mm[0].replace(/\s/g, '').toUpperCase();
+    let machine = '', symptom = rest;
+    if (mm) { const idx = rest.indexOf(mm[0]); machine = rest.slice(0, idx).trim(); symptom = rest.slice(idx + mm[0].length).trim(); }
+    return { phone, price, model, machine, symptom, ai: false };
+  }
+  function normPhone(p) {
+    const d = String(p || '').replace(/\D/g, '');
+    if (d.length === 11) return d.slice(0, 3) + '-' + d.slice(3, 7) + '-' + d.slice(7);
+    if (d.length === 10) return d.startsWith('02') ? d.slice(0, 2) + '-' + d.slice(2, 6) + '-' + d.slice(6) : d.slice(0, 3) + '-' + d.slice(3, 6) + '-' + d.slice(6);
+    if (d.length === 9 && d.startsWith('02')) return d.slice(0, 2) + '-' + d.slice(2, 5) + '-' + d.slice(5);
+    return s_(p);
+  }
+  function toPrice(v) { if (v === '' || v == null) return ''; if (typeof v === 'number') return v; const n = parseKoreanNumber(String(v).replace(/원/g, '')); return n == null ? '' : n; }
+
+  const API = {
+    ping: () => ({ now: fmt(new Date()), ai: false }),
+    board(d) {
+      const cut = Date.now() - 3 * 24 * 3600e3;
+      return { items: d.items.filter(r => !(r.상태 === ST.SHIPPED || r.상태 === ST.RETURNED) || (r.출고일시 && new Date(r.출고일시).getTime() >= cut)).map(out), clients: d.clients.slice(), balances: balances(d), now: fmt(new Date()) };
+    },
+    search(d, p) {
+      const q = String(p.q || '').trim(); if (!q) return [];
+      const qD = q.replace(/\D/g, ''), qL = q.toLowerCase().replace(/\s/g, '');
+      const dm = q.match(/^(\d{1,2})\s*[\/.월-]\s*(\d{1,2})\s*일?$/);
+      const key = dm ? p2(dm[1]) + '-' + p2(dm[2]) : null;
+      return d.items.filter(r => {
+        if (key) return ['입고일시', '출고일시', '취소일시'].some(h => r[h] && fmt(r[h]).slice(5, 10) === key);
+        if (/^\d{1,4}$/.test(q)) return String(r.고객전화).replace(/\D/g, '').endsWith(q) || String(r.접수번호) === q;
+        const hay = ['거래처', '고객전화', '기계명', '모델', '증상', '메모'].map(h => String(r[h])).join(' ').toLowerCase();
+        return hay.replace(/\s/g, '').indexOf(qL) >= 0 || (qD.length >= 4 && hay.replace(/\D/g, '').indexOf(qD) >= 0);
+      }).map(out).sort((a, b) => b.접수번호 - a.접수번호).slice(0, 200);
+    },
+    parse: (d, p) => parseLocal(p.text),
+    photo: (d, p) => demoPhoto(p),
+    addItem(d, p) {
+      const id = maxOf(d.items, '접수번호') + 1;
+      const batch = Number(p.batch) || maxOf(d.items, '묶음번호') + 1;
+      d.items.push({ 접수번호: id, 묶음번호: batch, 거래처: s_(p.client) || '직접', 고객전화: normPhone(p.phone), 기계명: s_(p.machine), 모델: s_(p.model),
+        증상: s_(p.symptom), 견적: toPrice(p.price), 상태: ST.WAIT, 입고일시: new Date().toISOString(), 수락일시: '', 취소일시: '', 수리완료일시: '',
+        출고일시: '', 전표번호: '', 출고방식: '', 메모: s_(p.memo), 원본음성: s_(p.raw) });
+      return { id, batch };
+    },
+    addClient(d, p) { const n = s_(p.name); if (!n) throw new Error('거래처 이름이 비어 있어요.'); if (d.clients.indexOf(n) < 0) d.clients.push(n); return d.clients.slice(); },
+    setStatus(d, p) {
+      const tr = TR[p.action]; if (!tr) throw new Error('알 수 없는 처리: ' + p.action);
+      const r = find(d, p.id);
+      if (tr.from.indexOf(r.상태) < 0) throw new Error(p.id + '번은 지금 "' + r.상태 + '" 상태라 이 처리를 할 수 없어요.');
+      r.상태 = tr.to; r[tr.stamp] = new Date().toISOString(); return out(r);
+    },
+    undo(d, p) {
+      const r = find(d, p.id);
+      switch (r.상태) {
+        case ST.REPAIR: r.상태 = ST.WAIT; r.수락일시 = ''; break;
+        case ST.CANCEL: r.상태 = r.수락일시 ? ST.REPAIR : ST.WAIT; r.취소일시 = ''; break;
+        case ST.DONE: r.상태 = ST.REPAIR; r.수리완료일시 = ''; break;
+        case ST.SHIPPED: case ST.RETURNED: {
+          const sl = d.slips.find(x => Number(x.전표번호) === Number(r.전표번호));
+          if (sl) {
+            if (r.상태 === ST.SHIPPED) { const pr = Number(r.견적) || 0, tx = sl.부가세 === '별도' ? taxOf(pr) : 0; sl.합계 -= pr; sl.세액 -= tx; sl.청구액 -= pr + tx; sl.잔액 -= pr + tx; sl.수리건수--; }
+            else sl.반송건수--;
+            sl.접수번호목록 = String(sl.접수번호목록).split(',').filter(x => x !== String(r.접수번호)).join(',');
+          }
+          r.상태 = r.상태 === ST.SHIPPED ? ST.DONE : ST.CANCEL; r.출고일시 = r.출고방식 = r.전표번호 = ''; break;
+        }
+        default: throw new Error(p.id + '번은 되돌릴 단계가 없어요.');
+      }
+      return out(r);
+    },
+    ship(d, p) {
+      const ids = (p.ids || []).map(Number).filter(Boolean); if (!ids.length) throw new Error('보낼 공구를 골라 주세요.');
+      const rows = ids.map(id => find(d, id));
+      rows.forEach(r => { if (r.상태 !== ST.DONE && r.상태 !== ST.CANCEL) throw new Error(r.접수번호 + '번은 "' + r.상태 + '" 상태라 보낼 수 없어요.'); });
+      const cl = [...new Set(rows.map(r => r.거래처))];
+      if (cl.length > 1) throw new Error('거래처가 다른 공구는 한 번에 보낼 수 없어요: ' + cl.join(', '));
+      const slipNo = maxOf(d.slips, '전표번호') + 1, now = new Date().toISOString(), method = s_(p.method) || '택배';
+      let total = 0, tax = 0, repaired = 0, returned = 0;
+      rows.forEach(r => {
+        if (r.상태 === ST.DONE) { r.상태 = ST.SHIPPED; total += Number(r.견적) || 0; tax += p.vat ? taxOf(r.견적) : 0; repaired++; } else { r.상태 = ST.RETURNED; returned++; }
+        r.출고일시 = now; r.출고방식 = method; r.전표번호 = slipNo;
+      });
+      const charge = total + tax, prev = cl[0] === '직접' ? 0 : (balances(d)[cl[0]] || 0), paid = Number(toPrice(p.paid)) || 0, balance = prev + charge - paid;
+      d.slips.push({ 전표번호: slipNo, 거래처: cl[0], 출고일시: now, 출고방식: method, 접수번호목록: ids.join(','), 수리건수: repaired, 반송건수: returned, 합계: total,
+        세액: tax, 청구액: charge, 부가세: p.vat ? '별도' : '', 전잔금: prev, 입금: paid, 잔액: balance });
+      if (paid) d.pays.push({ 입금일시: now, 거래처: cl[0], 금액: paid, 방법: '전표 입금', 전표번호: slipNo });
+      return { slipNo, total, tax, charge, prev, paid, balance, repaired, returned };
+    },
+    addPayment(d, p) {
+      const c = s_(p.client); if (!c) throw new Error('거래처를 골라 주세요.');
+      const amount = Number(toPrice(p.amount)) || 0; if (!amount) throw new Error('입금 금액을 넣어 주세요.');
+      d.pays.push({ 입금일시: new Date().toISOString(), 거래처: c, 금액: amount, 방법: s_(p.method), 메모: s_(p.memo) });
+      return balances(d);
+    },
+    slip(d, p) {
+      const no = Number(p.no); const sl = d.slips.find(x => Number(x.전표번호) === no);
+      if (!sl) throw new Error(no + '번 전표를 찾을 수 없어요.');
+      return { slip: Object.assign({}, sl, { 출고일시: fmt(sl.출고일시) }), items: d.items.filter(r => Number(r.전표번호) === no).map(out).sort((a, b) => a.접수번호 - b.접수번호) };
+    },
+    requote(d, p) {
+      const r = find(d, p.id);
+      if (r.상태 !== ST.REPAIR) throw new Error(p.id + '번은 지금 "' + r.상태 + '" 상태라 견적을 바꿀 수 없어요. (수리중일 때만)');
+      const nv = toPrice(p.price); if (nv === '') throw new Error('새 견적 금액을 넣어 주세요.');
+      const note = '[견적변경 ' + fmt(new Date()).slice(5) + ' ' + (r.견적 === '' ? '없음' : Number(r.견적).toLocaleString() + '원') + '→' + Number(nv).toLocaleString() + '원]';
+      r.견적 = nv; r.메모 = r.메모 ? r.메모 + ' ' + note : note; r.상태 = ST.WAIT;
+      return out(r);
+    },
+    updateItem(d, p) {
+      const r = find(d, p.id);
+      Object.keys(p.fields || {}).forEach(h => {
+        if (EDITABLE.indexOf(h) < 0) return;
+        const v = p.fields[h];
+        r[h] = h === '견적' ? toPrice(v) : h === '고객전화' ? normPhone(v) : s_(v);
+      });
+      return out(r);
+    },
+  };
+
+  // 체험 모드 사진 인식: ⚙ 설정에 제미나이 키를 넣으면 이 브라우저에서 바로 읽고, 없으면 예시 결과
+  // (Code.gs photoRequest_ 와 같은 내용 — 고치면 둘 다 고치기)
+  const PHOTO_PROMPT =
+    '이 사진은 공구 수리점에 들어온 전동공구의 명판(이름표 스티커/각인)이야. 명판에 적힌 것만 읽어서 JSON으로 답해.\n' +
+    '- machine: 브랜드 + 공구 종류를 한국 공구점에서 부르는 말로 (예: "마끼다 그라인더", "보쉬 해머드릴", "디월트 임팩드라이버", "밀워키 컷쏘", "계양 원형톱", "하이코기 함마"). ' +
+    'Makita=마끼다, Bosch=보쉬, DeWalt=디월트, Milwaukee=밀워키, HiKOKI/Hitachi=하이코기, Keyang=계양, Ryobi=료비, Black+Decker=블랙앤데커. ' +
+    '공구 종류는 명판의 영어/일본어 이름(Angle Grinder=그라인더, Rotary Hammer=해머드릴, Impact Driver=임팩드라이버, Circular Saw=원형톱, Jig Saw=직쏘, Reciprocating Saw=컷쏘, Driver Drill=드릴, Demolition Hammer=파괴함마, Planer=대패 등)이나 모양으로 판단. 모르면 브랜드만.\n' +
+    '- model: 모델 번호 (예: GA4030, HR2470, GSB 18V-50 → GSB18V-50). "MODEL", "型式", "Type" 옆에 있는 것. 없으면 빈 문자열.\n' +
+    '- serial: 제조번호/시리얼 번호 (No., S/N, Serial). 없으면 빈 문자열.\n' +
+    '- text: 명판에서 읽은 주요 글자를 한 줄로 (전압·와트 등 포함). 전화번호는 적지 마.\n' +
+    '흐리거나 잘려서 확실하지 않은 칸은 빈 문자열로 두고, 지어내지 마.';
+  async function demoPhoto(p) {
+    const key = (localStorage.getItem(LS.GEMINI) || '').trim();
+    if (!key) {
+      await new Promise(r => setTimeout(r, 900));
+      return { machine: '마끼다 그라인더', model: 'GA4030', serial: '123456Y', text: 'makita ANGLE GRINDER MODEL GA4030 220V 720W (예시)', ok: true, sample: true };
+    }
+    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ inline_data: { mime_type: p.mime || 'image/jpeg', data: p.image } }, { text: PHOTO_PROMPT }] }],
+        generationConfig: { temperature: 0, responseMimeType: 'application/json', responseSchema: { type: 'OBJECT',
+          properties: { machine: { type: 'STRING' }, model: { type: 'STRING' }, serial: { type: 'STRING' }, text: { type: 'STRING' } },
+          required: ['machine', 'model', 'serial', 'text'] } },
+      }),
+    }).catch(() => { throw new Error('인터넷 연결을 확인해 주세요.'); });
+    if (!res.ok) throw new Error('사진을 못 읽었어요 (AI 응답 ' + res.status + (res.status === 400 || res.status === 403 ? ' — 키를 확인해 주세요' : '') + ')');
+    const j = await res.json();
+    const part = j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts[0];
+    const r = part ? JSON.parse(part.text) : {};
+    return { machine: s_(r.machine), model: s_(r.model).toUpperCase().replace(/\s+/g, ''), serial: s_(r.serial), text: s_(r.text), ok: !!(r.machine || r.model) };
+  }
+
+  async function call(action, payload) {
+    await new Promise(r => setTimeout(r, 150)); // 실제처럼 살짝 기다림
+    const fn = API[action]; if (!fn) throw new Error('알 수 없는 요청: ' + action);
+    const d = db();
+    const res = action === 'ping' ? fn() : await fn(d, payload);
+    save(d);
+    return JSON.parse(JSON.stringify(res));
+  }
+  return { call, parseLocal };
+})();
+
+// ───────────────────────── 시작 ─────────────────────────
+if (configured()) { updateModeTag(); loadBoard(false); }
+else { updateModeTag(); $('modeTag').textContent = '설정 필요'; openSettings(true); }
+</script>
+</body>
+</html>

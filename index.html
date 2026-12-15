@@ -63,10 +63,10 @@
 
   /* 음성 버튼 */
   .mic-wrap { text-align: center; padding: 10px 0 4px; }
-  #micBtn { width: 220px; height: 220px; border-radius: 50%; background: var(--red); color: #fff; font-size: 30px;
+  #micBtn, #qMicBtn { width: 220px; height: 220px; border-radius: 50%; background: var(--red); color: #fff; font-size: 30px;
     box-shadow: 0 8px 0 var(--red-d); line-height: 1.3; }
-  #micBtn:active { transform: translateY(4px); box-shadow: 0 4px 0 var(--red-d); }
-  #micBtn.rec { animation: pulse 1.2s infinite; background: #ff4040; }
+  #micBtn:active, #qMicBtn:active { transform: translateY(4px); box-shadow: 0 4px 0 var(--red-d); }
+  #micBtn.rec, #qMicBtn.rec { animation: pulse 1.2s infinite; background: #ff4040; }
   @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(255,64,64,.6), 0 8px 0 var(--red-d); }
     50% { box-shadow: 0 0 0 26px rgba(255,64,64,0), 0 8px 0 var(--red-d); } }
   #camBtn { margin-top: 18px; width: 220px; padding: 16px 10px; font-size: 24px; background: var(--blue); color: #fff; box-shadow: 0 5px 0 #154a99; }
@@ -186,6 +186,7 @@
   </div>
   <nav id="tabs">
     <button data-tab="intake" class="on">🎤 접수</button>
+    <button data-tab="quote">✏ 증상·견적<span class="badge" id="bQuote"></span></button>
     <button data-tab="call">📞 전화할 곳<span class="badge" id="bCall"></span></button>
     <button data-tab="repair" class="full-only">🔧 수리 중<span class="badge" id="bRepair"></span></button>
     <button data-tab="ship" class="full-only">📦 보내기<span class="badge" id="bShip"></span></button>
@@ -230,13 +231,7 @@
         <div><label for="fModel">모델</label><input id="fModel" placeholder="GA4030"></div>
       </div>
       <label for="fMemo">메모</label><input id="fMemo">
-      <details class="later" id="laterBox">
-        <summary>증상·견적은 보통 나중에 넣어요 (지금 알면 눌러서 쓰기)</summary>
-        <div class="grid2">
-          <div><label for="fSymptom">증상 / 수리 내용</label><input id="fSymptom"></div>
-          <div><label for="fPrice">견적 (원)</label><input id="fPrice" inputmode="numeric" placeholder="예: 45000 또는 4만5천"></div>
-        </div>
-      </details>
+      <p class="muted">증상·견적은 여기서 넣지 않아요. 나중에 <b>✏ 증상·견적</b> 탭에서 넣어요.</p>
       <p id="phoneWarn" class="warn hidden">⚠ 고객 전화번호가 비어 있어요. 전화를 못 걸 수 있어요.</p>
       <div class="row" style="justify-content:flex-end;margin-top:16px">
         <button id="clearBtn">지우기</button>
@@ -246,10 +241,26 @@
   </section>
 
   <!-- ───── 전화할 곳 ───── -->
-  <section id="tab-call" class="hidden">
-    <h2 class="callhead">✏ 증상·견적 넣을 것 <span class="muted" style="font-size:16px;font-weight:400">아빠가 보고 말해 주면 넣으세요</span></h2>
+  <!-- ───── 증상·견적 (접수 다음 단계) ───── -->
+  <section id="tab-quote" class="hidden">
+    <div class="panel">
+      <div class="mic-wrap">
+        <button id="qMicBtn">🎤<br>번호부터<br>말하기</button>
+        <div class="muted" id="qMicHelp" style="margin-top:14px">예) "<b>7번</b>, 스위치 불량, 4만5천원" — 공구에 적힌 접수번호부터 말하세요</div>
+      </div>
+      <div id="qHeard"><span class="muted">말한 내용이 여기에 나와요.</span></div>
+      <div class="row" style="margin-top:10px">
+        <input id="qTypeIn" placeholder="(글로 쓰기) 예: 7번 스위치 불량 45000" style="flex:1;min-width:220px">
+        <button id="qParseBtn">칸 채우기</button>
+      </div>
+    </div>
+    <h2 class="callhead">증상·견적 넣을 것 <span class="muted" style="font-size:16px;font-weight:400">넣으면 "📞 전화할 곳"으로 넘어가요</span></h2>
     <div id="quoteList" class="list"></div>
-    <h2 class="callhead">📞 전화할 것 <span class="muted" style="font-size:16px;font-weight:400">견적을 말하고 하겠다면 <b>수락</b>, 안 한다면 <b>취소</b></span></h2>
+  </section>
+
+  <!-- ───── 전화할 곳 ───── -->
+  <section id="tab-call" class="hidden">
+    <p class="muted">고객에게 전화해서 견적을 말하고, 하겠다면 <b>수락</b>, 안 한다면 <b>취소</b>를 누르세요.</p>
     <div id="callList" class="list"></div>
   </section>
 
@@ -396,12 +407,14 @@ function renderAll() {
   renderClients();
   const by = st => state.items.filter(i => i.상태 === st).sort((a, b) => a.접수번호 - b.접수번호);
   const wait = by('견적대기'), rep = by('수리중'), ship = state.items.filter(canShip);
-  $('bCall').textContent = wait.length || '';
+
   $('bRepair').textContent = rep.length || '';
   $('bShip').textContent = ship.length || '';
 
   const noPrice = i => i.견적 === '' || i.견적 == null;
   const needQ = wait.filter(noPrice), needCall = wait.filter(i => !noPrice(i));
+  $('bQuote').textContent = needQ.length || '';
+  $('bCall').textContent = needCall.length || '';
   $('quoteList').innerHTML = needQ.length ? needQ.map(i => card(i, 'quote')).join('') : '<div class="empty">넣을 것이 없어요 👍</div>';
   $('callList').innerHTML = needCall.length ? needCall.map(i => card(i, 'call')).join('') : '<div class="empty">전화할 곳이 없어요 👍</div>';
   $('repairList').innerHTML = rep.length ? rep.map(i => card(i, 'repair')).join('') : '<div class="empty">수리 중인 공구가 없어요</div>';
@@ -469,7 +482,7 @@ function card(i, mode) {
 
 // ───────────────────────── 접수 (음성) ─────────────────────────
 
-const F = { phone: 'fPhone', price: 'fPrice', machine: 'fMachine', model: 'fModel', symptom: 'fSymptom', memo: 'fMemo' };
+const F = { phone: 'fPhone', machine: 'fMachine', model: 'fModel', memo: 'fMemo' };
 let rawText = '';
 
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -517,10 +530,24 @@ async function parseText(text) {
   rawText = (rawText ? rawText + ' / ' : '') + text;
   try {
     $('aiTag').textContent = '(칸 나누는 중…)';
-    const p = await api('parse', { text });
+    // 휴대폰 번호(010 등)를 먼저 떼어 냄 → 모델 숫자(4030 등)와 섞여 엉뚱한 번호가 되는 것 막기
+    let send = text, ph = '';
+    const pm = text.match(/(01[016789])[\s.\-]*(\d{3,4})[\s.\-]*(\d{4})(?!\d)/);
+    if (pm) { ph = pm[1] + '-' + pm[2] + '-' + pm[3]; send = text.replace(pm[0], ' ').trim(); }
+    const p = send ? await api('parse', { text: send }) : {};
+    if (ph) p.phone = ph;
     // 새로 들은 값이 있는 칸만 채움 (나눠서 말해도 됨)
-    ['phone', 'machine', 'model', 'symptom'].forEach(k => { if (p[k]) $(F[k]).value = p[k]; });
-    if (p.price != null && p.price !== '') $(F.price).value = Number(p.price).toLocaleString('ko-KR');
+    // 접수 땐 증상·견적을 안 받음. 증상으로 잘못 나뉜 말(대개 모델명)은 빈 칸(모델→기계명→메모)으로 보냄
+    let left = String(p.symptom || '').trim();
+    if (left && !p.machine && !p.model && !$(F.machine).value.trim()) {
+      const k = left.search(/[A-Za-z0-9]/);  // 영문·숫자가 시작되는 곳부터 모델로
+      if (k > 0) { p.machine = left.slice(0, k).trim(); p.model = left.slice(k).replace(/\s+/g, '').toUpperCase(); }
+      else p.machine = left;
+      left = '';
+    }
+    if (left && !p.model && !$(F.model).value.trim()) { p.model = left.replace(/\s+/g, '').toUpperCase(); left = ''; }
+    ['phone', 'machine', 'model'].forEach(k => { if (p[k]) $(F[k]).value = p[k]; });
+    if (left && $(F.memo).value.indexOf(left) < 0) $(F.memo).value = ($(F.memo).value.trim() + ' ' + left).trim();
     $('aiTag').textContent = p.ai ? '(AI가 나눴어요 — 틀리면 고쳐 주세요)' : '(자동으로 나눴어요 — 틀리면 고쳐 주세요)';
     checkPrice();
   } catch (e) { $('aiTag').textContent = ''; fail(e); }
@@ -546,7 +573,7 @@ $('camIn').addEventListener('change', async () => {
     $('heard').innerHTML = '<img class="shot" src="' + shot.url + '" alt="찍은 명판">' +
       (r.ok ? '읽은 글자: ' + esc(r.text || [r.machine, r.model].join(' ')) : '<span class="warn">명판 글자를 잘 못 읽었어요. 가까이서, 빛 반사 없이 다시 찍어 주세요.</span>');
     $('aiTag').textContent = r.sample ? '(체험용 예시 결과 — 진짜로 읽으려면 ⚙ 설정에 제미나이 키)' : r.ok ? '(사진에서 읽었어요 — 틀리면 고쳐 주세요)' : '';
-    if (r.ok) toast('기계명·모델을 채웠어요. 증상·견적·전화는 말하거나 써 주세요.');
+    if (r.ok) toast('기계명·모델을 채웠어요. 전화번호는 말하거나 써 주세요.');
     checkPrice();
   } catch (e) {
     $('aiTag').textContent = '';
@@ -574,15 +601,13 @@ function shrinkImage(file, maxSide) {
 }
 
 function checkPrice() {
-  if ($('fPrice').value.trim() || $('fSymptom').value.trim()) $('laterBox').open = true;
-  $('phoneWarn').classList.toggle('hidden', !!$('fPhone').value.trim() || (!$('fMachine').value.trim() && !$('fSymptom').value.trim()));
+  $('phoneWarn').classList.toggle('hidden', !!$('fPhone').value.trim() || !$('fMachine').value.trim());
 }
-$('fPrice').addEventListener('input', checkPrice);
 $('fPhone').addEventListener('input', checkPrice);
 
 function clearForm() {
   Object.values(F).forEach(id => { $(id).value = ''; });
-  $('typeIn').value = ''; rawText = ''; $('aiTag').textContent = ''; setHeard('', ''); $('phoneWarn').classList.add('hidden'); $('laterBox').open = false;
+  $('typeIn').value = ''; rawText = ''; $('aiTag').textContent = ''; setHeard('', ''); $('phoneWarn').classList.add('hidden');
 }
 $('clearBtn').addEventListener('click', clearForm);
 
@@ -596,17 +621,17 @@ function updateBatchInfo() {
 
 $('saveBtn').addEventListener('click', async () => {
   const v = k => $(F[k]).value.trim();
-  if (!v('machine') && !v('symptom') && !v('phone')) { toast('내용이 비어 있어요. 먼저 말하거나 써 주세요.', { err: true }); return; }
+  if (!v('machine') && !v('model') && !v('phone')) { toast('내용이 비어 있어요. 먼저 말하거나 써 주세요.', { err: true }); return; }
   const client = $('fClient').value;
   $('saveBtn').disabled = true;
   try {
     const r = await api('addItem', {
-      client, batch: state.batch || '', phone: v('phone'), price: v('price').replace(/,/g, ''),
-      machine: v('machine'), model: v('model'), symptom: v('symptom'), memo: v('memo'), raw: rawText,
+      client, batch: state.batch || '', phone: v('phone'), price: '',
+      machine: v('machine'), model: v('model'), symptom: '', memo: v('memo'), raw: rawText,
     });
     localStorage.setItem(LS.LAST_CLIENT, client);
     if ($('fKeepBatch').checked) { state.batch = r.batch; state.batchClient = client; state.batchCount++; }
-    showBigNumber(r.id, client, v('machine'), v('phone'), !v('price'));
+    showBigNumber(r.id, client, v('machine'), v('phone'), true);
     speak('접수 번호 ' + r.id + '번');
     clearForm();
     loadBoard(true);
@@ -624,7 +649,7 @@ function showBigNumber(id, client, machine, phone, later) {
   $('dialog').dataset.sticky = '1';
   openDialog('<div class="bignum"><p>공구에 이 번호를 크게 적어 주세요</p><div class="n">' + esc(id) + '</div>' +
     '<p>' + ['<b>' + esc(client) + '</b>', esc(machine || ''), phone ? '뒷자리 ' + esc(tail4(phone)) : ''].filter(Boolean).join(' · ') + '</p>' +
-    (later ? '<p class="muted">증상·견적은 나중에 <b>📞 전화할 곳 → ✏ 증상·견적 넣기</b>에서 넣으세요</p>' : '') +
+    (later ? '<p class="muted">증상·견적은 나중에 <b>✏ 증상·견적</b> 탭에서 넣으세요</p>' : '') +
     (state.batch ? '<p class="muted">묶음 ' + esc(state.batch) + '번 (' + state.batchCount + '번째)</p>' : '') +
     '<div class="btns" style="justify-content:center"><button class="primary" id="bnOk" style="font-size:26px;padding:16px 40px">적었어요</button></div></div>');
   $('bnOk').onclick = () => { delete $('dialog').dataset.sticky; closeDialog(); };
@@ -709,17 +734,24 @@ function askRequote(item) {
 }
 
 // 접수 때는 비워 두고, 나중에 아빠가 말해 주면 증상·견적을 넣는 창 → 저장하면 "전화할 것"으로 옮겨짐
-function askQuote(item) {
+function askQuote(item, pre) {
   if (!item) return;
-  const micB = k => SR ? '<button class="micsm" data-mic="' + k + '">🎤 말하기</button>' : '';
+  pre = pre || {};
+  const symV = pre.symptom || item.증상 || '', priceV = pre.price ? Number(pre.price).toLocaleString('ko-KR') : '';
   openDialog('<h2>' + esc(item.접수번호) + '번 증상·견적 넣기</h2>' +
     '<p class="muted">' + [item.거래처, item.기계명, item.모델, item.고객전화].filter(Boolean).map(esc).join(' · ') + '</p>' +
-    '<label for="aqSym">증상 / 수리 내용</label><div class="row" style="flex-wrap:nowrap"><input id="aqSym" value="' + esc(item.증상) + '" placeholder="예: 스위치 불량" style="flex:1">' + micB('aqSym') + '</div>' +
-    '<label for="aqPrice">견적 (원)</label><div class="row" style="flex-wrap:nowrap"><input id="aqPrice" inputmode="numeric" placeholder="예: 45000 또는 4만5천" style="flex:1">' + micB('aqPrice') + '</div>' +
-    '<p class="muted">저장하면 아래 "📞 전화할 것"으로 옮겨져요. 고객에게 전화해서 수락이나 취소를 눌러 주세요.</p>' +
+    (SR ? '<div style="text-align:center;margin:6px 0 4px"><button class="micsm" id="aqMic" style="font-size:22px;padding:12px 22px">🎤 증상·견적 말하기</button>' +
+      '<div class="muted" style="margin-top:6px">예) "스위치 불량, 4만5천원"</div></div>' : '') +
+    '<label for="aqSym">증상 / 수리 내용</label><input id="aqSym" value="' + esc(symV) + '" placeholder="예: 스위치 불량">' +
+    '<label for="aqPrice">견적 (원)</label><input id="aqPrice" inputmode="numeric" value="' + esc(priceV) + '" placeholder="예: 45000 또는 4만5천">' +
+    '<p class="muted">맞으면 <b>저장</b>. 저장하면 "📞 전화할 곳"으로 넘어가요. 고객에게 전화해서 수락이나 취소를 눌러 주세요.</p>' +
     '<div class="btns"><button id="aqNo">닫기</button><button class="primary" id="aqOk">저장</button></div>');
-  $('dialog').querySelectorAll('[data-mic]').forEach(b => { b.onclick = () => dictate($(b.dataset.mic), b); });
-  $(item.증상 ? 'aqPrice' : 'aqSym').focus();
+  if ($('aqMic')) $('aqMic').onclick = () => listenOnce($('aqMic'), '🎤 증상·견적 말하기', t => {
+    const q = splitQuote(t);
+    if (q.symptom) $('aqSym').value = q.symptom;
+    if (q.price) $('aqPrice').value = Number(q.price).toLocaleString('ko-KR');
+  });
+  $(symV && !priceV ? 'aqPrice' : 'aqSym').focus();
   $('aqNo').onclick = closeDialog;
   $('aqOk').onclick = async () => {
     const sym = $('aqSym').value.trim(), p = $('aqPrice').value.trim().replace(/[,\s원]/g, '');
@@ -738,18 +770,56 @@ function askQuote(item) {
   };
 }
 
-// 작은 🎤 버튼: 말한 내용을 그 칸에 그대로 넣음
-let dictRec = null;
-function dictate(input, btn) {
+// 🎤 한 번 듣고 다 말하면 done(문장) 호출. 다시 누르면 멈춤
+let oneRec = null;
+function listenOnce(btn, label, done, onHeard) {
   if (!SR) return;
-  if (dictRec) { dictRec.stop(); return; }
-  const r = new SR(); r.lang = 'ko-KR'; r.interimResults = false;
-  dictRec = r; btn.classList.add('rec'); btn.textContent = '⏹ 듣는 중';
-  r.onresult = ev => { const t = Array.from(ev.results).map(x => x[0].transcript).join(' ').trim(); if (t) input.value = t; };
-  r.onerror = ev => { if (ev.error !== 'no-speech' && ev.error !== 'aborted') toast('음성인식 오류: ' + ev.error, { err: true }); };
-  r.onend = () => { dictRec = null; btn.classList.remove('rec'); btn.textContent = '🎤 말하기'; };
-  try { r.start(); } catch (e) { dictRec = null; fail(e); }
+  if (oneRec) { oneRec.stop(); return; }
+  const r = new SR(); r.lang = 'ko-KR'; r.continuous = true; r.interimResults = true;
+  let fin = '';
+  oneRec = r; btn.classList.add('rec'); btn.innerHTML = '⏹ 다 말했으면<br>누르기';
+  r.onresult = ev => {
+    let interim = '';
+    for (let k = ev.resultIndex; k < ev.results.length; k++) { const x = ev.results[k]; if (x.isFinal) fin += x[0].transcript + ' '; else interim += x[0].transcript; }
+    if (onHeard) onHeard(fin, interim);
+  };
+  r.onerror = ev => { if (ev.error !== 'no-speech' && ev.error !== 'aborted') toast(ev.error === 'not-allowed' ? '마이크 사용이 막혀 있어요. 주소창 왼쪽 자물쇠 → 마이크 허용' : '음성인식 오류: ' + ev.error, { err: true }); };
+  r.onend = () => { oneRec = null; btn.classList.remove('rec'); btn.innerHTML = label; const t = fin.trim(); if (t) done(t); };
+  try { r.start(); } catch (e) { oneRec = null; fail(e); }
 }
+
+// "7번 스위치 불량 4만5천원" → { id: 7, symptom: '스위치 불량', price: 45000 }  (AI 없이 브라우저에서 나눔)
+function splitQuote(text) {
+  let rest = String(text || '').trim(), id = null;
+  const m = rest.match(/^\s*(?:접수\s*)?(\d+|[영공일이삼사오육칠팔구십백]+)\s*번/);
+  if (m) { id = Demo.parseKoreanNumber(m[1]); rest = rest.slice(m[0].length); }
+  let price = null;
+  const pr = Demo.findPrice(rest);
+  if (pr) { price = pr.value; rest = rest.replace(pr.match, ' '); }
+  else { const n = rest.match(/(\d{4,7})\s*$/); if (n) { price = Number(n[1]); rest = rest.slice(0, n.index); } }
+  const symptom = rest.replace(/^[\s,.，요은는]+|[\s,.，]+$/g, '').replace(/\s*(견적|수리비)\s*$/, '').replace(/\s+/g, ' ').trim();
+  return { id, symptom, price };
+}
+
+// ✏ 증상·견적 탭: 번호부터 말하면 그 건의 창이 채워져서 열림
+function quoteFromText(t) {
+  $('qHeard').textContent = t;
+  const q = splitQuote(t);
+  const list = state.items.filter(i => i.상태 === '견적대기');
+  let item = q.id != null ? list.find(i => Number(i.접수번호) === q.id) : null;
+  if (q.id != null && !item) { toast(q.id + '번은 증상·견적 넣을 목록에 없어요. 번호를 확인해 주세요.', { err: true, ms: 6000 }); return; }
+  if (!item) {
+    const need = list.filter(i => i.견적 === '' || i.견적 == null);
+    if (need.length === 1) item = need[0];
+    else { toast('몇 번인지 먼저 말해 주세요. 예) "7번, 스위치 불량, 4만5천원"', { err: true, ms: 6000 }); return; }
+  }
+  askQuote(item, q);
+}
+if (!SR) { $('qMicBtn').disabled = true; $('qMicHelp').innerHTML = '이 브라우저는 음성인식이 안 돼요. <b>크롬</b>으로 열거나 아래 칸에 쓰세요.'; }
+$('qMicBtn').addEventListener('click', () => listenOnce($('qMicBtn'), '🎤<br>번호부터<br>말하기', quoteFromText,
+  (fin, interim) => { $('qHeard').innerHTML = esc(fin) + ' <span class="interim">' + esc(interim) + '</span>'; }));
+$('qParseBtn').addEventListener('click', () => { const t = $('qTypeIn').value.trim(); if (t) { quoteFromText(t); $('qTypeIn').value = ''; } });
+$('qTypeIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('qParseBtn').click(); });
 
 function askPriceThenAccept(item) {
   openDialog('<h2>' + esc(item.접수번호) + '번 견적을 먼저 적어 주세요</h2><p class="muted">' + esc(item.기계명) + ' ' + esc(item.증상) + '</p>' +
@@ -1337,7 +1407,7 @@ const Demo = (() => {
     save(d);
     return JSON.parse(JSON.stringify(res));
   }
-  return { call, parseLocal };
+  return { call, parseLocal, findPrice, parseKoreanNumber };
 })();
 
 // ───────────────────────── 시작 ─────────────────────────

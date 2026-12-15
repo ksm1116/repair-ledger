@@ -316,6 +316,10 @@ const LS = { URL: 'repair.apiUrl', TOKEN: 'repair.token', DEMO: 'repair.demo', D
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const won = n => (n === '' || n == null || isNaN(Number(n))) ? '' : Number(n).toLocaleString('ko-KR') + '원';
+const empty = v => v === '' || v == null;
+const commas = v => empty(v) ? '' : Number(v).toLocaleString('ko-KR');
+// 견적 칸 = 소매가(손님에게 말하는 값), 도매가 = 거래처 청구값. 전표 금액: 거래처는 도매가(비었으면 소매가), 직접 손님은 소매가 (Code.gs billOf_와 같게)
+function billOf(i) { return (i.거래처 !== '직접' && !empty(i.도매가)) ? Number(i.도매가) || 0 : Number(i.견적) || 0; }
 const tail4 = p => String(p || '').replace(/\D/g, '').slice(-4);
 
 const state = { items: [], clients: [], tab: 'intake', batch: null, batchClient: null, batchCount: 0, picked: new Set(), ai: false };
@@ -426,7 +430,8 @@ function hoursSince(t) { if (!t) return 0; const d = new Date(String(t).replace(
 
 function card(i, mode) {
   const id = esc(i.접수번호);
-  const priceTxt = i.견적 === '' || i.견적 == null ? (mode === 'quote' ? '' : '<span class="price none">견적 없음!</span>') : '<span class="price">' + won(i.견적) + '</span>';
+  const priceTxt = (empty(i.견적) ? (mode === 'quote' ? '' : '<span class="price none">견적 없음!</span>') : '<span class="price">소매 ' + won(i.견적) + '</span>') +
+    (empty(i.도매가) ? '' : '<span class="price" style="color:var(--blue)">도매 ' + won(i.도매가) + '</span>');
   const phone = i.고객전화 ? '<a class="phone" href="tel:' + esc(String(i.고객전화).replace(/\D/g, '')) + '">' + esc(i.고객전화) + '</a>' : '<span class="muted">전화번호 없음</span>';
   const times = [['입고', i.입고일시], ['수락', i.수락일시], ['취소', i.취소일시], ['수리끝', i.수리완료일시], ['출고', i.출고일시]]
     .filter(t => t[1]).map(t => t[0] + ' ' + String(t[1]).slice(5)).join(' · ');
@@ -708,8 +713,9 @@ function confirmBox(msg) {
 
 function askRequote(item) {
   if (!item) return;
-  openDialog('<h2>' + esc(item.접수번호) + '번 견적이 바뀌었나요?</h2><p class="muted">' + esc(item.기계명) + ' ' + esc(item.증상) + '<br>지금 견적: <b>' + (won(item.견적) || '없음') + '</b></p>' +
-    '<label for="rqPrice">새 견적 (원)</label><input id="rqPrice" inputmode="numeric" placeholder="예: 60000 또는 6만">' +
+  openDialog('<h2>' + esc(item.접수번호) + '번 견적이 바뀌었나요?</h2><p class="muted">' + esc(item.기계명) + ' ' + esc(item.증상) + '<br>지금: 소매 <b>' + (won(item.견적) || '없음') + '</b> · 도매 <b>' + (won(item.도매가) || '없음') + '</b></p>' +
+    '<div class="grid2"><div><label for="rqPrice">새 소매가 (원)</label><input id="rqPrice" inputmode="numeric" placeholder="예: 60000 또는 6만"></div>' +
+    '<div><label for="rqWhole">새 도매가 (원)</label><input id="rqWhole" inputmode="numeric" placeholder="거래처 가격"></div></div>' +
     '<p class="muted">저장하면 "전화할 곳"으로 다시 옮겨져요. 고객에게 전화해서 다시 수락이나 취소를 눌러 주세요.</p>' +
     '<div class="btns"><button id="rqNo">닫기</button><button class="primary" id="rqOk">새 견적 저장</button></div>');
   $('rqPrice').focus();
@@ -717,7 +723,7 @@ function askRequote(item) {
   $('rqOk').onclick = async () => {
     const p = $('rqPrice').value.trim().replace(/,/g, '');
     if (!p) { $('rqPrice').focus(); return; }
-    try { const r = await api('requote', { id: item.접수번호, price: p }); closeDialog(); replaceItem(r); toast(item.접수번호 + '번 견적을 ' + won(r.견적) + '(으)로 바꾸고 "전화할 곳"으로 옮겼어요'); }
+    try { const r = await api('requote', { id: item.접수번호, price: p, wholesale: $('rqWhole').value.trim().replace(/[,\s원]/g, '') }); closeDialog(); replaceItem(r); toast(item.접수번호 + '번 견적을 ' + won(r.견적) + '(으)로 바꾸고 "전화할 곳"으로 옮겼어요'); }
     catch (e) { fail(e); }
   };
 }
@@ -726,35 +732,40 @@ function askRequote(item) {
 function askQuote(item, pre) {
   if (!item) return;
   pre = pre || {};
-  const symV = pre.symptom || item.증상 || '', priceV = pre.price ? Number(pre.price).toLocaleString('ko-KR') : '';
+  const symV = pre.symptom || item.증상 || '', priceV = pre.price ? commas(pre.price) : commas(item.견적), wholeV = pre.wholesale ? commas(pre.wholesale) : commas(item.도매가);
   openDialog('<h2>' + esc(item.접수번호) + '번 증상·견적 넣기</h2>' +
     '<p class="muted">' + [item.거래처, item.기계명, item.모델, item.고객전화].filter(Boolean).map(esc).join(' · ') + '</p>' +
     (SR ? '<div style="text-align:center;margin:6px 0 4px"><button class="micsm" id="aqMic" style="font-size:24px;padding:14px 26px;background:var(--red);color:#fff;box-shadow:0 5px 0 var(--red-d)">🎤 증상·견적 말하기</button>' +
-      '<div class="muted" style="margin-top:6px">예) "스위치 불량, 4만5천원"</div></div>' : '') +
+      '<div class="muted" style="margin-top:6px">예) "스위치 불량, 소매 4만5천, 도매 3만"</div></div>' : '') +
     '<label for="aqSym">증상 / 수리 내용</label><input id="aqSym" value="' + esc(symV) + '" placeholder="예: 스위치 불량">' +
-    '<label for="aqPrice">견적 (원)</label><input id="aqPrice" inputmode="numeric" value="' + esc(priceV) + '" placeholder="예: 45000 또는 4만5천">' +
+    '<div class="grid2"><div><label for="aqPrice">소매가 (손님 견적)</label><input id="aqPrice" inputmode="numeric" value="' + esc(priceV) + '" placeholder="예: 45000 또는 4만5천"></div>' +
+    '<div><label for="aqWhole">도매가 (거래처)</label><input id="aqWhole" inputmode="numeric" value="' + esc(wholeV) + '" placeholder="예: 30000 또는 3만"></div></div>' +
     '<p class="muted">맞으면 <b>저장</b>. 저장하면 "📞 전화할 곳"으로 넘어가요. 고객에게 전화해서 수락이나 취소를 눌러 주세요.</p>' +
     '<div class="btns"><button id="aqNo">닫기</button><button class="primary" id="aqOk">저장</button></div>');
   if ($('aqMic')) $('aqMic').onclick = () => listenOnce($('aqMic'), '🎤 증상·견적 말하기', t => {
     const q = splitQuote(t);
     if (q.symptom) $('aqSym').value = q.symptom;
-    if (q.price) $('aqPrice').value = Number(q.price).toLocaleString('ko-KR');
+    if (q.price) $('aqPrice').value = commas(q.price);
+    if (q.wholesale) $('aqWhole').value = commas(q.wholesale);
   });
   $(symV && !priceV ? 'aqPrice' : 'aqSym').focus();
   $('aqNo').onclick = closeDialog;
   $('aqOk').onclick = async () => {
-    const sym = $('aqSym').value.trim(), p = $('aqPrice').value.trim().replace(/[,\s원]/g, '');
-    if (!p && !sym) { $('aqSym').focus(); return; }
+    const num = id => $(id).value.trim().replace(/[,\s원]/g, '');
+    const sym = $('aqSym').value.trim(), p = num('aqPrice'), w = num('aqWhole');
+    if (!p && !sym && !w) { $('aqSym').focus(); return; }
+    if (p && !w && item.거래처 !== '직접' && !await confirmBox('도매가(거래처 가격)가 비어 있어요.\n비워 두면 전표에 소매가로 들어가요. 그냥 저장할까요?')) return askQuote(item, { symptom: sym, price: p });
     const fields = {};
     if (sym !== String(item.증상 || '')) fields.증상 = sym;
-    if (p) fields.견적 = p;
+    if (p !== String(empty(item.견적) ? '' : item.견적)) fields.견적 = p;
+    if (w !== String(empty(item.도매가) ? '' : item.도매가)) fields.도매가 = w;
     if (!Object.keys(fields).length) { closeDialog(); return; }
     $('aqOk').disabled = true;
     try {
       const r = await api('updateItem', { id: item.접수번호, fields });
       if (p && (r.견적 === '' || r.견적 == null)) { $('aqOk').disabled = false; toast('견적 금액을 못 알아들었어요. 숫자로 써 주세요.', { err: true }); $('aqPrice').focus(); return; }
       closeDialog(); replaceItem(r);
-      toast(item.접수번호 + '번 ' + (r.견적 !== '' && r.견적 != null ? '견적 ' + won(r.견적) + ' — 이제 전화하세요 📞' : '증상을 넣었어요 (견적은 아직)'));
+      toast(item.접수번호 + '번 ' + (!empty(r.견적) ? '소매 ' + won(r.견적) + (empty(r.도매가) ? '' : ' · 도매 ' + won(r.도매가)) + ' — 이제 전화하세요 📞' : '증상을 넣었어요 (소매가는 아직)'));
     } catch (e) { fail(e); $('aqOk').disabled = false; }
   };
 }
@@ -782,18 +793,42 @@ function splitQuote(text) {
   let rest = String(text || '').trim(), id = null;
   const m = rest.match(/^\s*(?:접수\s*)?(\d+|[영공일이삼사오육칠팔구십백]+)\s*번/);
   if (m) { id = Demo.parseKoreanNumber(m[1]); rest = rest.slice(m[0].length); }
-  let price = null;
-  const pr = Demo.findPrice(rest);
-  if (pr) { price = pr.value; rest = rest.replace(pr.match, ' '); }
-  else { const n = rest.match(/(\d{4,7})\s*$/); if (n) { price = Number(n[1]); rest = rest.slice(0, n.index); } }
+  // "소매 4만5천, 도매 3만" → 각각. 말이 없으면 첫 금액이 소매가, 둘째가 도매가
+  const amt = seg => {
+    const pr = Demo.findPrice(seg); if (pr) return pr.value;
+    const d = seg.match(/\d[\d,]{2,}/); if (d) return Number(d[0].replace(/,/g, ''));
+    const k = seg.replace(/[^0-9일이삼사오육칠팔구십백천만]/g, ''); const v = k ? Demo.parseKoreanNumber(k) : null; return v && v >= 1000 ? v : null;
+  };
+  let price = null, wholesale = null;
+  const kw = /(소매|도매)\s*(가|가격|는|은)?\s*:?/g;
+  const marks = []; let mm; while ((mm = kw.exec(rest)) !== null) marks.push({ k: mm[1], at: mm.index, end: mm.index + mm[0].length });
+  if (marks.length) {
+    marks.forEach((m, j) => { const v = amt(rest.slice(m.end, j + 1 < marks.length ? marks[j + 1].at : undefined)); if (m.k === '소매') price = v; else wholesale = v; });
+    rest = rest.slice(0, marks[0].at);
+  } else {
+    const parts = rest.split(/[,，]/); const left = [];
+    parts.forEach(seg => {
+      let v = null, txt = seg;
+      const pr = Demo.findPrice(seg), d = seg.match(/\d[\d,]{2,}/);
+      if (pr) { v = pr.value; txt = seg.replace(pr.match, ' '); }
+      else if (d && Number(d[0].replace(/,/g, '')) >= 1000) { v = Number(d[0].replace(/,/g, '')); txt = seg.replace(d[0], ' '); }
+      else if (/^[\s일이삼사오육칠팔구십백천만원]+$/.test(seg) && /[만천]/.test(seg)) { v = amt(seg); if (v != null) txt = ''; }
+      if (v == null || wholesale != null) { left.push(seg); return; }
+      if (price == null) price = v; else wholesale = v;
+      left.push(txt);
+    });
+    rest = left.join(' ');
+    if (price == null) { const pr = Demo.findPrice(rest); if (pr) { price = pr.value; rest = rest.replace(pr.match, ' '); } }
+  }
   const symptom = rest.replace(/^[\s,.，요은는]+|[\s,.，]+$/g, '').replace(/\s*(견적|수리비)\s*$/, '').replace(/\s+/g, ' ').trim();
-  return { id, symptom, price };
+  return { id, symptom, price, wholesale };
 }
 
 
 function askPriceThenAccept(item) {
   openDialog('<h2>' + esc(item.접수번호) + '번 견적을 먼저 적어 주세요</h2><p class="muted">' + esc(item.기계명) + ' ' + esc(item.증상) + '</p>' +
-    '<label for="apPrice">견적 (원)</label><input id="apPrice" inputmode="numeric" placeholder="예: 45000 또는 4만5천">' +
+    '<div class="grid2"><div><label for="apPrice">소매가 (손님 견적)</label><input id="apPrice" inputmode="numeric" placeholder="예: 45000 또는 4만5천"></div>' +
+    '<div><label for="apWhole">도매가 (거래처)</label><input id="apWhole" inputmode="numeric" value="' + esc(commas(item.도매가)) + '" placeholder="예: 30000 또는 3만"></div></div>' +
     '<div class="btns"><button id="apNo">닫기</button><button class="ok" id="apOk">견적 저장하고 수락</button></div>');
   $('apPrice').focus();
   $('apNo').onclick = closeDialog;
@@ -801,7 +836,8 @@ function askPriceThenAccept(item) {
     const p = $('apPrice').value.trim().replace(/,/g, '');
     if (!p) { $('apPrice').focus(); return; }
     try {
-      await api('updateItem', { id: item.접수번호, fields: { 견적: p } });
+      const w = $('apWhole').value.trim().replace(/[,\s원]/g, '');
+      await api('updateItem', { id: item.접수번호, fields: w ? { 견적: p, 도매가: w } : { 견적: p } });
       const r = await api('setStatus', { id: item.접수번호, action: 'accept' });
       closeDialog(); replaceItem(r); toast(item.접수번호 + '번 수락했어요 (' + won(r.견적) + ')', { undoId: item.접수번호 });
     } catch (e) { fail(e); }
@@ -814,7 +850,7 @@ function editItem(item) {
   const inp = (k, lab, extra) => '<label>' + lab + '</label><input data-f="' + k + '" value="' + esc(item[k]) + '"' + (extra || '') + '>';
   openDialog('<h2>' + esc(item.접수번호) + '번 고치기 <span class="chip ' + esc(item.상태) + '">' + esc(item.상태) + '</span></h2>' +
     '<label>거래처</label><select data-f="거래처">' + opts + '</select>' +
-    inp('고객전화', '고객 전화', ' inputmode="tel"') + inp('견적', '견적 (원)', ' inputmode="numeric"') +
+    inp('고객전화', '고객 전화', ' inputmode="tel"') + inp('견적', '소매가 (원)', ' inputmode="numeric"') + inp('도매가', '도매가 (원)', ' inputmode="numeric"') +
     inp('기계명', '기계명') + inp('모델', '모델') + inp('증상', '증상') + inp('메모', '메모') +
     (item.원본음성 ? '<p class="muted">처음 말한 내용: ' + esc(item.원본음성) + '</p>' : '') +
     '<div class="btns"><button id="edNo">닫기</button><button class="primary" id="edOk">저장</button></div>' +
@@ -825,7 +861,7 @@ function editItem(item) {
     const fields = {};
     $('dialog').querySelectorAll('[data-f]').forEach(el => {
       const k = el.dataset.f; let v = el.value.trim();
-      if (k === '견적') v = v.replace(/,/g, '');
+      if (k === '견적' || k === '도매가') v = v.replace(/,/g, '');
       if (String(item[k] == null ? '' : item[k]) !== v) fields[k] = v;
     });
     if (!Object.keys(fields).length) { closeDialog(); return; }
@@ -889,7 +925,7 @@ function renderShip(ship) {
   ship.forEach(i => { (groups[i.거래처] = groups[i.거래처] || []).push(i); });
   $('shipList').innerHTML = Object.keys(groups).sort().map(c => {
     const list = groups[c].sort((a, b) => a.접수번호 - b.접수번호);
-    const sum = list.filter(i => i.상태 === '수리완료').reduce((s, i) => s + (Number(i.견적) || 0), 0);
+    const sum = list.filter(i => i.상태 === '수리완료').reduce((s, i) => s + billOf(i), 0);
     return '<div class="shipgroup"><h3><span class="grow">' + esc(c) + ' <span class="muted">(' + list.length + '개 · 수리 ' + won(sum) + ')</span>' +
       (c === '직접' ? '<br><span class="muted" style="font-size:16px;font-weight:400">손님이 찾으러 오면 그 공구만 골라서 "찾아감 처리"</span>' : '') + '</span>' +
       '<button class="small" data-pickall="' + esc(c) + '">전부 고르기</button></h3>' +
@@ -932,8 +968,8 @@ function updateShipBar() {
   }
   $('shipGo').textContent = sel[0].거래처 === '직접' ? '찾아감 처리' : '보내기';
   const rep = sel.filter(i => i.상태 === '수리완료'), ret = sel.filter(i => i.상태 === '취소');
-  const sum = rep.reduce((s, i) => s + (Number(i.견적) || 0), 0);
-  const vat = shopInfo().vat, charge = sum + (vat ? rep.reduce((s, i) => s + Math.floor((Number(i.견적) || 0) * 0.1), 0) : 0);
+  const sum = rep.reduce((s, i) => s + billOf(i), 0);
+  const vat = shopInfo().vat, charge = sum + (vat ? rep.reduce((s, i) => s + Math.floor(billOf(i) * 0.1), 0) : 0);
   // 직접 손님은 찾아갈 때 바로 계산하므로 받은 돈 칸을 청구액으로 미리 채움
   if (sel[0].거래처 === '직접' && !state.paidTouched) $('shipPaid').value = charge ? charge.toLocaleString('ko-KR') : '';
   $('shipSum').innerHTML = '<b>' + esc(sel[0].거래처) + '</b> · 수리 ' + rep.length + '개 ' + won(sum) + (ret.length ? ' · 반송 ' + ret.length + '개' : '') + (vat && charge !== sum ? '<br>부가세 포함 ' + won(charge) : '');
@@ -1098,13 +1134,13 @@ async function printSlip(no) {
 
 function lineOf(vat, i) {
   const returned = i.상태 === '반송';
-  const price = returned ? 0 : (Number(i.견적) || 0);
+  const price = returned ? 0 : billOf(i);
   const tax = vat ? Math.floor(price * 0.1) : 0;
   return {
     md: String(i.출고일시 || '').slice(5, 10).replace('-', '.'),
     name: (i.기계명 || '') + (returned ? ' (반송)' : ' 수리'),
     tel: String(i.고객전화 || ''),
-    model: i.모델 || '', qty: 1, unit: price, supply: price, tax,
+    model: i.모델 || '', qty: 1, retail: returned || empty(i.견적) ? '' : Number(i.견적), whole: returned || empty(i.도매가) ? '' : Number(i.도매가), supply: price, tax,
     note: '#' + i.접수번호,
   };
 }
@@ -1113,8 +1149,8 @@ function slipHtml(slip, lines, sh, copy, long) {
   const n = v => Number(v || 0).toLocaleString('ko-KR');
   const supply = lines.reduce((a, l) => a + l.supply, 0), tax = lines.reduce((a, l) => a + l.tax, 0);
   const rows = lines.map(l => '<tr><td class="c">' + esc(l.md) + '</td><td>' + esc(l.name) + '</td><td class="c" style="white-space:nowrap">' + esc(l.tel) + '</td><td>' + esc(l.model) + '</td><td class="c">' + l.qty +
-    '</td><td class="n">' + n(l.unit) + '</td><td class="n">' + n(l.supply) + '</td><td class="n">' + n(l.tax) + '</td><td>' + esc(l.note) + '</td></tr>').join('');
-  const pad = long ? '' : '<tr class="empty"><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>'.repeat(Math.max(0, ROWS_HALF - lines.length));
+    '</td><td class="n">' + (l.retail === '' ? '' : n(l.retail)) + '</td><td class="n">' + (l.whole === '' ? '' : n(l.whole)) + '</td><td class="n">' + n(l.supply) + '</td><td class="n">' + n(l.tax) + '</td><td>' + esc(l.note) + '</td></tr>').join('');
+  const pad = long ? '' : '<tr class="empty"><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>'.repeat(Math.max(0, ROWS_HALF - lines.length));
   const sup = k => esc(sh[k] || '');
   return '<div class="slip' + (long ? ' long' : '') + '">' +
     '<div class="top"><div class="title"><div><h1>거래명세서</h1><div class="copy">(' + copy + ')</div></div>' +
@@ -1126,7 +1162,7 @@ function slipHtml(slip, lines, sh, copy, long) {
       '<tr><th>업태</th><td>' + sup('type') + '</td><th>종목</th><td>' + sup('item') + '</td></tr>' +
       '<tr><th colspan="2">전화</th><td>' + sup('tel') + '</td><th>팩스</th><td>' + sup('fax') + '</td></tr></table></div>' +
     '<table class="sum"><tr><th>합계금액</th><td>' + n(supply + tax) + '원' + (sh.vat ? ' <span style="font-size:9pt;font-weight:400">(공급가액 ' + n(supply) + ' + 세액 ' + n(tax) + ')</span>' : '') + '</td></tr></table>' +
-    '<table class="lines"><tr><th style="width:11mm">월일</th><th>품명</th><th style="width:24mm">연락처</th><th style="width:18mm">규격</th><th style="width:8mm">수량</th><th style="width:16mm">단가</th><th style="width:18mm">공급가액</th><th style="width:14mm">세액</th><th style="width:12mm">비고</th></tr>' +
+    '<table class="lines"><tr><th style="width:11mm">월일</th><th>품명</th><th style="width:23mm">연락처</th><th style="width:17mm">규격</th><th style="width:8mm">수량</th><th style="width:16mm">소매가</th><th style="width:16mm">도매가</th><th style="width:18mm">공급가액</th><th style="width:14mm">세액</th><th style="width:12mm">비고</th></tr>' +
       rows + pad + '</table>' +
     '<table class="foot"><tr><th>수리</th><td class="n">' + esc(slip.수리건수) + '건</td><th>반송</th><td class="n">' + esc(slip.반송건수) + '건</td>' +
       '<th>공급가액</th><td class="n">' + n(supply) + '</td><th>세액</th><td class="n">' + n(tax) + '</td><th>인수자</th><td style="width:22mm"></td></tr></table>' +
@@ -1146,22 +1182,22 @@ const Demo = (() => {
     cancel: { from: [ST.WAIT, ST.REPAIR], to: ST.CANCEL, stamp: '취소일시' },
     done: { from: [ST.REPAIR], to: ST.DONE, stamp: '수리완료일시' },
   };
-  const EDITABLE = ['거래처', '고객전화', '기계명', '모델', '증상', '견적', '메모'];
+  const EDITABLE = ['거래처', '고객전화', '기계명', '모델', '증상', '견적', '도매가', '메모'];
   const p2 = n => ('0' + n).slice(-2);
   const fmt = d => { d = new Date(d); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()); };
   const s_ = v => v == null ? '' : String(v).trim();
   const ago = h => new Date(Date.now() - h * 3600e3).toISOString();
 
   function seed() {
-    const it = (id, b, c, ph, m, mo, sy, pr, st, extra) => Object.assign({ 접수번호: id, 묶음번호: b, 거래처: c, 고객전화: ph, 기계명: m, 모델: mo, 증상: sy, 견적: pr, 상태: st,
+    const it = (id, b, c, ph, m, mo, sy, pr, st, extra) => Object.assign({ 접수번호: id, 묶음번호: b, 거래처: c, 고객전화: ph, 기계명: m, 모델: mo, 증상: sy, 견적: pr, 도매가: '', 상태: st,
       입고일시: ago(30), 수락일시: '', 취소일시: '', 수리완료일시: '', 출고일시: '', 전표번호: '', 출고방식: '', 메모: '', 원본음성: '' }, extra || {});
     return {
       clients: ['직접', '공구임대'], pays: [],
       slips: [{ 전표번호: 1, 거래처: '공구임대', 출고일시: ago(24 * 6), 출고방식: '택배', 접수번호목록: '', 수리건수: 3, 반송건수: 0, 합계: 100000, 세액: 10000, 청구액: 110000, 부가세: '별도', 전잔금: 0, 입금: 0, 잔액: 110000 }],
       items: [
-        it(1, 1, '공구임대', '010-2345-6789', '마끼다 그라인더', 'GA4030', '스위치 불량', 45000, ST.WAIT),
+        it(1, 1, '공구임대', '010-2345-6789', '마끼다 그라인더', 'GA4030', '스위치 불량', 45000, ST.WAIT, { 도매가: 35000 }),
         it(2, 1, '공구임대', '010-8765-4321', '보쉬 해머드릴', 'GBH2-26', '척 헐거움', '', ST.WAIT),
-        it(3, 1, '공구임대', '010-1111-2222', '디월트 임팩', 'DCF887', '배터리 접점', 30000, ST.REPAIR, { 수락일시: ago(20) }),
+        it(3, 1, '공구임대', '010-1111-2222', '디월트 임팩', 'DCF887', '배터리 접점', 30000, ST.REPAIR, { 수락일시: ago(20), 도매가: 23000 }),
         it(4, 2, '직접', '010-3333-1234', '마끼다 원형톱', 'HS7600', '브러시 교체', 25000, ST.DONE, { 수락일시: ago(20), 수리완료일시: ago(2) }),
         it(5, 1, '공구임대', '010-5555-9999', '히타치 컷쏘', 'CR13V2', '모터 소손', 120000, ST.CANCEL, { 취소일시: ago(18) }),
         it(6, 3, '직접', '010-4444-7777', '계양 그라인더', 'DG-100', '', '', ST.WAIT, { 입고일시: ago(1) }),
@@ -1252,7 +1288,7 @@ const Demo = (() => {
       const id = maxOf(d.items, '접수번호') + 1;
       const batch = Number(p.batch) || maxOf(d.items, '묶음번호') + 1;
       d.items.push({ 접수번호: id, 묶음번호: batch, 거래처: s_(p.client) || '직접', 고객전화: normPhone(p.phone), 기계명: s_(p.machine), 모델: s_(p.model),
-        증상: s_(p.symptom), 견적: toPrice(p.price), 상태: ST.WAIT, 입고일시: new Date().toISOString(), 수락일시: '', 취소일시: '', 수리완료일시: '',
+        증상: s_(p.symptom), 견적: toPrice(p.price), 도매가: toPrice(p.wholesale), 상태: ST.WAIT, 입고일시: new Date().toISOString(), 수락일시: '', 취소일시: '', 수리완료일시: '',
         출고일시: '', 전표번호: '', 출고방식: '', 메모: s_(p.memo), 원본음성: s_(p.raw) });
       return { id, batch };
     },
@@ -1272,7 +1308,7 @@ const Demo = (() => {
         case ST.SHIPPED: case ST.RETURNED: {
           const sl = d.slips.find(x => Number(x.전표번호) === Number(r.전표번호));
           if (sl) {
-            if (r.상태 === ST.SHIPPED) { const pr = Number(r.견적) || 0, tx = sl.부가세 === '별도' ? taxOf(pr) : 0; sl.합계 -= pr; sl.세액 -= tx; sl.청구액 -= pr + tx; sl.잔액 -= pr + tx; sl.수리건수--; }
+            if (r.상태 === ST.SHIPPED) { const pr = billOf(r), tx = sl.부가세 === '별도' ? taxOf(pr) : 0; sl.합계 -= pr; sl.세액 -= tx; sl.청구액 -= pr + tx; sl.잔액 -= pr + tx; sl.수리건수--; }
             else sl.반송건수--;
             sl.접수번호목록 = String(sl.접수번호목록).split(',').filter(x => x !== String(r.접수번호)).join(',');
           }
@@ -1291,7 +1327,7 @@ const Demo = (() => {
       const slipNo = maxOf(d.slips, '전표번호') + 1, now = new Date().toISOString(), method = s_(p.method) || '택배';
       let total = 0, tax = 0, repaired = 0, returned = 0;
       rows.forEach(r => {
-        if (r.상태 === ST.DONE) { r.상태 = ST.SHIPPED; total += Number(r.견적) || 0; tax += p.vat ? taxOf(r.견적) : 0; repaired++; } else { r.상태 = ST.RETURNED; returned++; }
+        if (r.상태 === ST.DONE) { r.상태 = ST.SHIPPED; total += billOf(r); tax += p.vat ? taxOf(billOf(r)) : 0; repaired++; } else { r.상태 = ST.RETURNED; returned++; }
         r.출고일시 = now; r.출고방식 = method; r.전표번호 = slipNo;
       });
       const charge = total + tax, prev = cl[0] === '직접' ? 0 : (balances(d)[cl[0]] || 0), paid = Number(toPrice(p.paid)) || 0, balance = prev + charge - paid;
@@ -1316,7 +1352,7 @@ const Demo = (() => {
       if (r.상태 !== ST.REPAIR) throw new Error(p.id + '번은 지금 "' + r.상태 + '" 상태라 견적을 바꿀 수 없어요. (수리중일 때만)');
       const nv = toPrice(p.price); if (nv === '') throw new Error('새 견적 금액을 넣어 주세요.');
       const note = '[견적변경 ' + fmt(new Date()).slice(5) + ' ' + (r.견적 === '' ? '없음' : Number(r.견적).toLocaleString() + '원') + '→' + Number(nv).toLocaleString() + '원]';
-      r.견적 = nv; r.메모 = r.메모 ? r.메모 + ' ' + note : note; r.상태 = ST.WAIT;
+      r.견적 = nv; if (toPrice(p.wholesale) !== '') r.도매가 = toPrice(p.wholesale); r.메모 = r.메모 ? r.메모 + ' ' + note : note; r.상태 = ST.WAIT;
       return out(r);
     },
     deleteItem(d, p) {
@@ -1330,7 +1366,7 @@ const Demo = (() => {
       Object.keys(p.fields || {}).forEach(h => {
         if (EDITABLE.indexOf(h) < 0) return;
         const v = p.fields[h];
-        r[h] = h === '견적' ? toPrice(v) : h === '고객전화' ? normPhone(v) : s_(v);
+        r[h] = (h === '견적' || h === '도매가') ? toPrice(v) : h === '고객전화' ? normPhone(v) : s_(v);
       });
       return out(r);
     },

@@ -1150,8 +1150,8 @@ function slipHtml(slip, lines, sh, copy, long) {
   const n = v => Number(v || 0).toLocaleString('ko-KR');
   const supply = lines.reduce((a, l) => a + l.supply, 0), tax = lines.reduce((a, l) => a + l.tax, 0);
   const rows = lines.map(l => '<tr><td class="c">' + esc(l.md) + '</td><td>' + esc(l.name) + '</td><td class="c" style="white-space:nowrap">' + esc(l.tel) + '</td><td>' + esc(l.model) + '</td><td class="c">' + l.qty +
-    '</td><td class="n retail">' + (l.retail === '' ? '' : n(l.retail)) + '</td><td class="n">' + (l.whole === '' ? '' : n(l.whole)) + '</td><td class="n">' + n(l.supply) + '</td><td class="n">' + n(l.tax) + '</td><td>' + esc(l.note) + '</td></tr>').join('');
-  const pad = long ? '' : '<tr class="empty"><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>'.repeat(Math.max(0, ROWS_HALF - lines.length));
+    '</td><td class="n">' + (l.whole === '' ? '' : n(l.whole)) + '</td><td class="n">' + n(l.supply) + '</td><td class="n">' + n(l.tax) + '</td><td class="n retail">' + (l.retail === '' ? '' : n(l.retail)) + '</td></tr>').join('');
+  const pad = long ? '' : '<tr class="empty"><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>'.repeat(Math.max(0, ROWS_HALF - lines.length));
   const sup = k => esc(sh[k] || '');
   return '<div class="slip' + (long ? ' long' : '') + '">' +
     '<div class="top"><div class="title"><div><h1>거래명세서</h1><div class="copy">(' + copy + ')</div></div>' +
@@ -1163,7 +1163,7 @@ function slipHtml(slip, lines, sh, copy, long) {
       '<tr><th>업태</th><td>' + sup('type') + '</td><th>종목</th><td>' + sup('item') + '</td></tr>' +
       '<tr><th colspan="2">전화</th><td>' + sup('tel') + '</td><th>팩스</th><td>' + sup('fax') + '</td></tr></table></div>' +
     '<table class="sum"><tr><th>합계금액</th><td>' + n(supply + tax) + '원' + (sh.vat ? ' <span style="font-size:9pt;font-weight:400">(공급가액 ' + n(supply) + ' + 세액 ' + n(tax) + ')</span>' : '') + '</td></tr></table>' +
-    '<table class="lines"><tr><th style="width:11mm">월일</th><th>품명</th><th style="width:23mm">연락처</th><th style="width:17mm">규격</th><th style="width:8mm">수량</th><th class="retail" style="width:16mm">소매가</th><th style="width:16mm">도매가</th><th style="width:18mm">공급가액</th><th style="width:14mm">세액</th><th style="width:12mm">비고</th></tr>' +
+    '<table class="lines"><tr><th style="width:11mm">월일</th><th>품명</th><th style="width:23mm">연락처</th><th style="width:17mm">규격</th><th style="width:8mm">수량</th><th style="width:16mm">도매가</th><th style="width:18mm">공급가액</th><th style="width:14mm">세액</th><th class="retail" style="width:16mm">소매가</th></tr>' +
       rows + pad + '</table>' +
     '<table class="foot"><tr><th>수리</th><td class="n">' + esc(slip.수리건수) + '건</td><th>반송</th><td class="n">' + esc(slip.반송건수) + '건</td>' +
       '<th>공급가액</th><td class="n">' + n(supply) + '</td><th>세액</th><td class="n">' + n(tax) + '</td><th>인수자</th><td style="width:22mm"></td></tr></table>' +

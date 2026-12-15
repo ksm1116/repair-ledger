@@ -63,10 +63,10 @@
 
   /* 음성 버튼 */
   .mic-wrap { text-align: center; padding: 10px 0 4px; }
-  #micBtn, #qMicBtn { width: 220px; height: 220px; border-radius: 50%; background: var(--red); color: #fff; font-size: 30px;
+  #micBtn { width: 220px; height: 220px; border-radius: 50%; background: var(--red); color: #fff; font-size: 30px;
     box-shadow: 0 8px 0 var(--red-d); line-height: 1.3; }
-  #micBtn:active, #qMicBtn:active { transform: translateY(4px); box-shadow: 0 4px 0 var(--red-d); }
-  #micBtn.rec, #qMicBtn.rec { animation: pulse 1.2s infinite; background: #ff4040; }
+  #micBtn:active { transform: translateY(4px); box-shadow: 0 4px 0 var(--red-d); }
+  #micBtn.rec { animation: pulse 1.2s infinite; background: #ff4040; }
   @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(255,64,64,.6), 0 8px 0 var(--red-d); }
     50% { box-shadow: 0 0 0 26px rgba(255,64,64,0), 0 8px 0 var(--red-d); } }
   #camBtn { margin-top: 18px; width: 220px; padding: 16px 10px; font-size: 24px; background: var(--blue); color: #fff; box-shadow: 0 5px 0 #154a99; }
@@ -243,18 +243,7 @@
   <!-- ───── 전화할 곳 ───── -->
   <!-- ───── 증상·견적 (접수 다음 단계) ───── -->
   <section id="tab-quote" class="hidden">
-    <div class="panel">
-      <div class="mic-wrap">
-        <button id="qMicBtn">🎤<br>번호부터<br>말하기</button>
-        <div class="muted" id="qMicHelp" style="margin-top:14px">예) "<b>7번</b>, 스위치 불량, 4만5천원" — 공구에 적힌 접수번호부터 말하세요</div>
-      </div>
-      <div id="qHeard"><span class="muted">말한 내용이 여기에 나와요.</span></div>
-      <div class="row" style="margin-top:10px">
-        <input id="qTypeIn" placeholder="(글로 쓰기) 예: 7번 스위치 불량 45000" style="flex:1;min-width:220px">
-        <button id="qParseBtn">칸 채우기</button>
-      </div>
-    </div>
-    <h2 class="callhead">증상·견적 넣을 것 <span class="muted" style="font-size:16px;font-weight:400">넣으면 "📞 전화할 곳"으로 넘어가요</span></h2>
+    <p class="muted">아빠가 증상·견적을 말해 주면, 그 번호의 <b>✏ 증상·견적 넣기</b>를 누르세요. 넣으면 "📞 전화할 곳"으로 넘어가요.</p>
     <div id="quoteList" class="list"></div>
   </section>
 
@@ -788,7 +777,7 @@ function listenOnce(btn, label, done, onHeard) {
   try { r.start(); } catch (e) { oneRec = null; fail(e); }
 }
 
-// "7번 스위치 불량 4만5천원" → { id: 7, symptom: '스위치 불량', price: 45000 }  (AI 없이 브라우저에서 나눔)
+// "스위치 불량 4만5천원" → { symptom: '스위치 불량', price: 45000 }  (AI 없이 브라우저에서 나눔)
 function splitQuote(text) {
   let rest = String(text || '').trim(), id = null;
   const m = rest.match(/^\s*(?:접수\s*)?(\d+|[영공일이삼사오육칠팔구십백]+)\s*번/);
@@ -801,25 +790,6 @@ function splitQuote(text) {
   return { id, symptom, price };
 }
 
-// ✏ 증상·견적 탭: 번호부터 말하면 그 건의 창이 채워져서 열림
-function quoteFromText(t) {
-  $('qHeard').textContent = t;
-  const q = splitQuote(t);
-  const list = state.items.filter(i => i.상태 === '견적대기');
-  let item = q.id != null ? list.find(i => Number(i.접수번호) === q.id) : null;
-  if (q.id != null && !item) { toast(q.id + '번은 증상·견적 넣을 목록에 없어요. 번호를 확인해 주세요.', { err: true, ms: 6000 }); return; }
-  if (!item) {
-    const need = list.filter(i => i.견적 === '' || i.견적 == null);
-    if (need.length === 1) item = need[0];
-    else { toast('몇 번인지 먼저 말해 주세요. 예) "7번, 스위치 불량, 4만5천원"', { err: true, ms: 6000 }); return; }
-  }
-  askQuote(item, q);
-}
-if (!SR) { $('qMicBtn').disabled = true; $('qMicHelp').innerHTML = '이 브라우저는 음성인식이 안 돼요. <b>크롬</b>으로 열거나 아래 칸에 쓰세요.'; }
-$('qMicBtn').addEventListener('click', () => listenOnce($('qMicBtn'), '🎤<br>번호부터<br>말하기', quoteFromText,
-  (fin, interim) => { $('qHeard').innerHTML = esc(fin) + ' <span class="interim">' + esc(interim) + '</span>'; }));
-$('qParseBtn').addEventListener('click', () => { const t = $('qTypeIn').value.trim(); if (t) { quoteFromText(t); $('qTypeIn').value = ''; } });
-$('qTypeIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('qParseBtn').click(); });
 
 function askPriceThenAccept(item) {
   openDialog('<h2>' + esc(item.접수번호) + '번 견적을 먼저 적어 주세요</h2><p class="muted">' + esc(item.기계명) + ' ' + esc(item.증상) + '</p>' +

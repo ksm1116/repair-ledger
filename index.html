@@ -279,10 +279,10 @@
   <section id="tab-find" class="hidden">
     <div class="panel">
       <div class="row">
-        <input id="q" placeholder="전화 뒷자리(5678), 접수번호, 날짜(12/10), 기계 이름…" style="flex:1;min-width:220px;font-size:22px">
+        <input id="q" placeholder="전화 뒷자리(5678)·가운데(1234), 접수번호, 날짜(12/10), 기계 이름…" style="flex:1;min-width:220px;font-size:22px">
         <button id="findBtn" class="primary">찾기</button>
       </div>
-      <p class="muted" style="margin-bottom:0">숫자 4자리 이하는 전화 뒷자리나 접수번호로 찾아요.</p>
+      <p class="muted" style="margin-bottom:0">숫자 4자리 이하는 전화 뒷자리·가운데 자리나 접수번호로 찾아요.</p>
     </div>
     <div id="findList" class="list"></div>
   </section>
@@ -1278,7 +1278,7 @@ const Demo = (() => {
       const key = dm ? p2(dm[1]) + '-' + p2(dm[2]) : null;
       return d.items.filter(r => {
         if (key) return ['입고일시', '출고일시', '취소일시'].some(h => r[h] && fmt(r[h]).slice(5, 10) === key);
-        if (/^\d{1,4}$/.test(q)) return String(r.고객전화).replace(/\D/g, '').endsWith(q) || String(r.접수번호) === q;
+        if (/^\d{1,4}$/.test(q)) { const ph = String(r.고객전화).replace(/\D/g, ''); return ph.endsWith(q) || (normPhone(ph).split('-')[1] || '') === q || String(r.접수번호) === q; }
         const hay = ['거래처', '고객전화', '기계명', '모델', '증상', '메모'].map(h => String(r[h])).join(' ').toLowerCase();
         return hay.replace(/\s/g, '').indexOf(qL) >= 0 || (qD.length >= 4 && hay.replace(/\D/g, '').indexOf(qD) >= 0);
       }).map(out).sort((a, b) => b.접수번호 - a.접수번호).slice(0, 200);

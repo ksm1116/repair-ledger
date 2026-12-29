@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>수리 장부</title>
+<title>수리·판매 장부</title>
 <style>
   :root {
     --bg: #f4f1ea; --card: #fff; --ink: #1d1d1f; --sub: #666; --line: #ddd6c8;
@@ -41,7 +41,7 @@
   .topbar .mode.demo { background: var(--amber); }
   .topbar button { background: #444; color: #fff; padding: 8px 12px; font-size: 16px; }
   nav { display: flex; overflow-x: auto; }
-  nav button { flex: 1; min-width: 120px; background: transparent; color: #ccc; border-radius: 0; padding: 14px 8px;
+  nav button { flex: 1 0 auto; min-width: 104px; background: transparent; color: #ccc; border-radius: 0; padding: 14px 8px;
     border-bottom: 5px solid transparent; font-size: 20px; white-space: nowrap; }
   nav button.on { color: #fff; border-bottom-color: #ffcc00; }
   nav .badge { display: inline-block; min-width: 28px; padding: 1px 8px; margin-left: 4px; border-radius: 99px;
@@ -63,17 +63,17 @@
 
   /* 음성 버튼 */
   .mic-wrap { text-align: center; padding: 10px 0 4px; }
-  #micBtn { width: 220px; height: 220px; border-radius: 50%; background: var(--red); color: #fff; font-size: 30px;
+  #micBtn, #sMicBtn { width: 220px; height: 220px; border-radius: 50%; background: var(--red); color: #fff; font-size: 30px;
     box-shadow: 0 8px 0 var(--red-d); line-height: 1.3; }
-  #micBtn:active { transform: translateY(4px); box-shadow: 0 4px 0 var(--red-d); }
-  #micBtn.rec { animation: pulse 1.2s infinite; background: #ff4040; }
+  #micBtn:active, #sMicBtn:active { transform: translateY(4px); box-shadow: 0 4px 0 var(--red-d); }
+  #micBtn.rec, #sMicBtn.rec { animation: pulse 1.2s infinite; background: #ff4040; }
   @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(255,64,64,.6), 0 8px 0 var(--red-d); }
     50% { box-shadow: 0 0 0 26px rgba(255,64,64,0), 0 8px 0 var(--red-d); } }
   #camBtn { margin-top: 18px; width: 220px; padding: 16px 10px; font-size: 24px; background: var(--blue); color: #fff; box-shadow: 0 5px 0 #154a99; }
   #camBtn:active { transform: translateY(3px); box-shadow: 0 2px 0 #154a99; }
   #heard img.shot { display: block; max-width: 100%; max-height: 220px; margin: 0 auto 8px; border-radius: 8px; }
-  #heard { min-height: 64px; margin-top: 16px; padding: 14px; border-radius: 12px; background: #faf8f3; border: 2px dashed var(--line); font-size: 22px; }
-  #heard .interim { color: var(--gray); }
+  #heard, #sHeard { min-height: 64px; margin-top: 16px; padding: 14px; border-radius: 12px; background: #faf8f3; border: 2px dashed var(--line); font-size: 22px; }
+  #heard .interim, #sHeard .interim { color: var(--gray); }
 
   .batchbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 12px 14px; border-radius: 12px; background: #fff7e0; margin-bottom: 6px; }
   .batchbar b { font-size: 22px; }
@@ -112,6 +112,19 @@
   .chip.수리완료 { background: var(--chip-done); } .chip.취소 { background: var(--chip-cancel); }
   .chip.출고, .chip.반송 { background: var(--chip-out); }
   .empty { text-align: center; padding: 40px 10px; color: var(--sub); font-size: 22px; }
+
+  /* 판매 */
+  .kind { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .kind button { font-size: 22px; padding: 14px 10px; border: 3px solid transparent; }
+  .kind button.on { background: #dbe8ff; border-color: var(--blue); color: var(--blue); }
+  .dayrow { gap: 8px; }
+  .dayrow > input { flex: 1; min-width: 190px; font-size: 22px; font-weight: 700; }
+  .calwrap { position: relative; display: inline-block; }
+  .calwrap input { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
+  #sSum { font-size: 24px; min-height: 36px; margin: 12px 0 0; text-align: right; }
+  .card.st-판매대기 { border-left-color: #7a3fc0; } .card.st-판매완료 { border-left-color: var(--gray); opacity: .8; }
+  .chip.판매대기 { background: #ead9ff; } .chip.판매완료 { background: var(--chip-out); }
+  .card .num.sale { font-size: 30px; color: #7a3fc0; }
 
   /* 보내기 */
   .shipgroup { margin-bottom: 22px; }
@@ -172,6 +185,7 @@
   .slip .retail { color: #d00000; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .slip .lines td.c { text-align: center; white-space: nowrap; }
   .slip .lines tr.empty td { height: 5mm; }
+  .slip.tight .lines td { padding-top: .45mm; padding-bottom: .45mm; line-height: 1.15; }
   .slip .foot { margin-top: auto; padding-top: 2mm; font-size: 9pt; }
   .slip .foot td.n { text-align: right; font-weight: 700; }
 </style>
@@ -180,7 +194,7 @@
 
 <header>
   <div class="topbar">
-    <h1>🔧 수리 장부</h1>
+    <h1>🔧 수리·판매 장부</h1>
     <span id="modeTag" class="mode"></span>
     <button id="refreshBtn" title="새로고침">↻ 새로고침</button>
     <button id="settingsBtn" title="설정">⚙ 설정</button>
@@ -190,6 +204,7 @@
     <button data-tab="quote">✏ 증상·견적<span class="badge" id="bQuote"></span></button>
     <button data-tab="call">📞 전화할 곳<span class="badge" id="bCall"></span></button>
     <button data-tab="repair" class="full-only">🔧 수리 중<span class="badge" id="bRepair"></span></button>
+    <button data-tab="sale">🛒 판매</button>
     <button data-tab="ship" class="full-only">📦 보내기<span class="badge" id="bShip"></span></button>
     <button data-tab="find" class="full-only">🔍 찾기</button>
   </nav>
@@ -260,9 +275,72 @@
     <div id="repairList" class="list"></div>
   </section>
 
+  <!-- ───── 판매 ───── -->
+  <section id="tab-sale" class="hidden">
+    <div class="panel">
+      <div class="kind">
+        <button id="sKindClient" class="on">🏢 거래처에 판매</button>
+        <button id="sKindPerson">🙋 개인에게 판매</button>
+      </div>
+      <div id="sClientBox" class="batchbar">
+        <span>거래처</span>
+        <select id="sClient" style="width:auto;min-width:160px"></select>
+        <button class="ghost" id="sAddClient">+ 거래처 추가</button>
+      </div>
+      <div id="sPersonBox" class="batchbar hidden">
+        <span>판매한 곳</span>
+        <select id="sChannel" style="width:auto;min-width:160px"><option>당근마켓</option><option>번개장터</option><option>가게 방문</option><option>기타</option></select>
+      </div>
+
+      <div class="mic-wrap">
+        <button id="sMicBtn">🎤<br>누르고 말하기</button>
+        <div class="muted" id="sMicHelp" style="margin-top:14px">예) "노미걸이세트 5개 만원씩" · "마끼다 그라인더 지에이 4030 한 대 8만5천원"</div>
+      </div>
+      <div id="sHeard"><span class="muted">말한 내용이 여기에 나와요. 직접 써도 돼요.</span></div>
+      <div class="row" style="margin-top:10px">
+        <input id="sTypeIn" placeholder="(말 대신 글로 쓰기) 쓴 뒤 '칸 채우기'" style="flex:1;min-width:220px">
+        <button id="sParseBtn">칸 채우기</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>판매 내용 <span id="sAiTag" class="muted"></span></h2>
+      <label for="sDay">판매 날짜</label><div id="sDayBox"></div>
+      <div class="grid2">
+        <div><label for="sName">품명</label><input id="sName" placeholder="노미걸이세트"></div>
+        <div><label for="sSpec">모델 / 규격</label><input id="sSpec" placeholder="PH65A"></div>
+        <div><label for="sQty">수량</label><input id="sQty" placeholder="1 (돌려받은 물건은 -1)"></div>
+        <div><label for="sPrice">단가 (한 개 값)</label><input id="sPrice" placeholder="예: 45000 또는 4만5천"></div>
+      </div>
+      <p id="sSum"></p>
+      <div class="grid2">
+        <div><label for="sPhone">고객 전화 (있을 때만)</label><input id="sPhone" inputmode="tel" placeholder="010-0000-0000"></div>
+        <div><label for="sMemo">메모</label><input id="sMemo"></div>
+      </div>
+      <div id="sCloseBox" class="hidden">
+        <label class="row" style="gap:8px;font-weight:400"><input type="checkbox" id="sClosed" style="width:26px;height:26px" checked> 돈 받고 바로 끝난 판매 (전표 없이 기록만)</label>
+        <div id="sPayBox"><label for="sPayBy">돈 받은 방법</label><select id="sPayBy"><option>엄마 통장</option><option>현금</option><option>카드</option><option>기타</option></select></div>
+      </div>
+      <div class="row" style="justify-content:flex-end;margin-top:16px">
+        <button id="sClearBtn">지우기</button>
+        <button id="sSaveBtn" class="primary" style="font-size:24px;padding:16px 28px">판매 저장</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>보낼 판매</h2>
+      <p class="muted" style="margin-top:0"><b>📦 보내기 / 전표</b>를 누르면 보내기 탭으로 가요. 수리 공구도 같이 고르면 전표 한 장으로 나와요.</p>
+      <div id="sWaitList"></div>
+    </div>
+    <div class="panel">
+      <h2>최근 3일 동안 끝난 판매</h2>
+      <div id="sDoneList" class="list"></div>
+    </div>
+  </section>
+
   <!-- ───── 보내기 ───── -->
   <section id="tab-ship" class="hidden">
-    <p class="muted">보낼 공구를 눌러서 고르세요. 수리 끝난 건은 <b>출고</b>, 취소 건은 <b>반송</b>으로 같이 나가요. 한 번에 한 거래처만 보낼 수 있어요.</p>
+    <p class="muted">보낼 것을 눌러서 고르세요. 수리 끝난 건은 <b>출고</b>, 취소 건은 <b>반송</b>, <b>판매</b>한 물건도 같이 골라 전표 한 장으로 보낼 수 있어요. 한 번에 한 거래처만 보낼 수 있어요.</p>
     <div id="shipList"></div>
     <div class="panel" style="margin-top:24px">
       <h2>거래처 잔액 (밀린 돈)</h2>
@@ -279,10 +357,10 @@
   <section id="tab-find" class="hidden">
     <div class="panel">
       <div class="row">
-        <input id="q" placeholder="전화 뒷자리(5678), 접수번호, 날짜(12/10), 기계 이름…" style="flex:1;min-width:220px;font-size:22px">
+        <input id="q" placeholder="전화 뒷자리(5678)·가운데(1234), 접수번호, 날짜(12/10), 기계·물건 이름…" style="flex:1;min-width:220px;font-size:22px">
         <button id="findBtn" class="primary">찾기</button>
       </div>
-      <p class="muted" style="margin-bottom:0">숫자 4자리 이하는 전화 뒷자리나 접수번호로 찾아요.</p>
+      <p class="muted" style="margin-bottom:0">숫자 4자리 이하는 전화 뒷자리·가운데 자리나 접수번호로 찾아요. 수리와 판매를 같이 찾아요.</p>
     </div>
     <div id="findList" class="list"></div>
   </section>
@@ -313,7 +391,7 @@
  *  - 체험 모드: 이 브라우저 안에서만 돌아가는 가짜 장부 (시트에 저장 안 됨)
  * ========================================================================= */
 
-const LS = { URL: 'repair.apiUrl', TOKEN: 'repair.token', DEMO: 'repair.demo', DEMO_DB: 'repair.demoDb', LAST_CLIENT: 'repair.lastClient', SIMPLE: 'repair.simple', ZOOM: 'repair.zoom', SPEAK: 'repair.speak', GEMINI: 'repair.demoGeminiKey' };
+const LS = { URL: 'repair.apiUrl', TOKEN: 'repair.token', DEMO: 'repair.demo', DEMO_DB: 'repair.demoDb', LAST_CLIENT: 'repair.lastClient', LAST_SALE_CLIENT: 'repair.lastSaleClient', SIMPLE: 'repair.simple', ZOOM: 'repair.zoom', SPEAK: 'repair.speak', GEMINI: 'repair.demoGeminiKey' };
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const won = n => (n === '' || n == null || isNaN(Number(n))) ? '' : Number(n).toLocaleString('ko-KR') + '원';
@@ -323,7 +401,8 @@ const commas = v => empty(v) ? '' : Number(v).toLocaleString('ko-KR');
 function billOf(i) { return (i.거래처 !== '직접' && !empty(i.도매가)) ? Number(i.도매가) || 0 : Number(i.견적) || 0; }
 const tail4 = p => String(p || '').replace(/\D/g, '').slice(-4);
 
-const state = { items: [], clients: [], tab: 'intake', batch: null, batchClient: null, batchCount: 0, picked: new Set(), ai: false };
+const SALE_CHANNELS = ['당근마켓', '번개장터', '가게 방문', '기타'], SALE_PAYS = ['엄마 통장', '현금', '카드', '기타'];
+const state = { items: [], sales: [], clients: [], tab: 'intake', batch: null, batchClient: null, batchCount: 0, picked: new Set(), ai: false };
 
 // ───────────────────────── API 호출 ─────────────────────────
 
@@ -386,10 +465,11 @@ async function loadBoard(quiet) {
   try {
     const d = await api('board', {}, { quiet });
     state.items = d.items || [];
+    state.sales = d.sales || [];
     state.clients = d.clients || [];
     state.balances = d.balances || {};
     // 사라진 항목은 선택에서 뺌
-    const shippable = new Set(state.items.filter(canShip).map(i => String(i.접수번호)));
+    const shippable = new Set(state.items.filter(canShip).map(i => String(i.접수번호)).concat(state.sales.filter(s => s.상태 === '판매대기').map(saleKey)));
     [...state.picked].forEach(id => { if (!shippable.has(id)) state.picked.delete(id); });
     renderAll();
   } catch (e) { fail(e); }
@@ -400,10 +480,10 @@ function canShip(i) { return i.상태 === '수리완료' || i.상태 === '취소
 function renderAll() {
   renderClients();
   const by = st => state.items.filter(i => i.상태 === st).sort((a, b) => a.접수번호 - b.접수번호);
-  const wait = by('견적대기'), rep = by('수리중'), ship = state.items.filter(canShip);
+  const wait = by('견적대기'), rep = by('수리중'), ship = state.items.filter(canShip), sell = state.sales.filter(s => s.상태 === '판매대기');
 
   $('bRepair').textContent = rep.length || '';
-  $('bShip').textContent = ship.length || '';
+  $('bShip').textContent = (ship.length + sell.length) || '';
 
   const noPrice = i => i.견적 === '' || i.견적 == null;
   const needQ = wait.filter(noPrice), needCall = wait.filter(i => !noPrice(i));
@@ -412,7 +492,8 @@ function renderAll() {
   $('quoteList').innerHTML = needQ.length ? needQ.map(i => card(i, 'quote')).join('') : '<div class="empty">넣을 것이 없어요 👍</div>';
   $('callList').innerHTML = needCall.length ? needCall.map(i => card(i, 'call')).join('') : '<div class="empty">전화할 곳이 없어요 👍</div>';
   $('repairList').innerHTML = rep.length ? rep.map(i => card(i, 'repair')).join('') : '<div class="empty">수리 중인 공구가 없어요</div>';
-  renderShip(ship);
+  renderShip(ship, sell);
+  renderSales();
   const sent = state.items.filter(i => i.상태 === '출고' || i.상태 === '반송').sort((a, b) => b.접수번호 - a.접수번호);
   $('sentList').innerHTML = sent.length ? sent.map(i => card(i, 'sent')).join('') : '<div class="empty">없어요</div>';
 }
@@ -651,17 +732,18 @@ function showBigNumber(id, client, machine, phone, later) {
   $('bnOk').focus();
 }
 
-$('addClientBtn').addEventListener('click', () => {
+function addClientDialog(done) {
   openDialog('<h2>거래처 추가</h2><label for="ncName">거래처 이름</label><input id="ncName">' +
     '<div class="btns"><button id="ncCancel">닫기</button><button class="primary" id="ncOk">추가</button></div>');
   $('ncName').focus();
   $('ncCancel').onclick = closeDialog;
   $('ncOk').onclick = async () => {
     const name = $('ncName').value.trim(); if (!name) return;
-    try { state.clients = await api('addClient', { name }); closeDialog(); $('fClient').value = name; renderClients(); $('fClient').value = name; }
+    try { state.clients = await api('addClient', { name }); closeDialog(); done(name); }
     catch (e) { fail(e); }
   };
-});
+}
+$('addClientBtn').addEventListener('click', () => addClientDialog(name => { $('fClient').value = name; renderClients(); $('fClient').value = name; }));
 
 // ───────────────────────── 상태 바꾸기 / 되돌리기 / 고치기 ─────────────────────────
 
@@ -919,18 +1001,23 @@ function askPayment(client) {
   };
 }
 
-function renderShip(ship) {
+// 보내기에서 고른 것: 수리는 접수번호("12"), 판매는 "판3"
+const findSaleKey = k => state.sales.find(s => saleKey(s) === k);
+const pickClient = k => (findSaleKey(k) || findItem(k) || {}).거래처;
+
+function renderShip(ship, sell) {
   renderBalances();
-  if (!ship.length) { $('shipList').innerHTML = '<div class="empty">보낼 공구가 없어요</div>'; updateShipBar(); return; }
+  if (!ship.length && !sell.length) { $('shipList').innerHTML = '<div class="empty">보낼 공구가 없어요</div>'; updateShipBar(); return; }
   const groups = {};
-  ship.forEach(i => { (groups[i.거래처] = groups[i.거래처] || []).push(i); });
+  ship.concat(sell).forEach(i => { groups[i.거래처] = 1; });
   $('shipList').innerHTML = Object.keys(groups).sort().map(c => {
-    const list = groups[c].sort((a, b) => a.접수번호 - b.접수번호);
+    const list = ship.filter(i => i.거래처 === c).sort((a, b) => a.접수번호 - b.접수번호);
+    const sales = sell.filter(s => s.거래처 === c).sort((a, b) => a.판매번호 - b.판매번호), sSum = sales.reduce((a, s) => a + s.금액, 0);
     const sum = list.filter(i => i.상태 === '수리완료').reduce((s, i) => s + billOf(i), 0);
-    return '<div class="shipgroup"><h3><span class="grow">' + esc(c) + ' <span class="muted">(' + list.length + '개 · 수리 ' + won(sum) + ')</span>' +
+    return '<div class="shipgroup"><h3><span class="grow">' + esc(c) + ' <span class="muted">(' + [list.length ? '공구 ' + list.length + '개 · 수리 ' + won(sum) : '', sales.length ? '판매 ' + sales.length + '건 ' + won(sSum) : ''].filter(Boolean).join(' · ') + ')</span>' +
       (c === '직접' ? '<br><span class="muted" style="font-size:16px;font-weight:400">손님이 찾으러 오면 그 공구만 골라서 "찾아감 처리"</span>' : '') + '</span>' +
       '<button class="small" data-pickall="' + esc(c) + '">전부 고르기</button></h3>' +
-      '<div class="list">' + list.map(i => card(i, 'ship')).join('') + '</div></div>';
+      '<div class="list">' + list.map(i => card(i, 'ship')).join('') + sales.map(s => saleCard(s, 'ship')).join('') + '</div></div>';
   }).join('');
   updateShipBar();
 }
@@ -941,6 +1028,7 @@ $('shipList').addEventListener('click', e => {
     const c = all.dataset.pickall;
     state.picked.clear();
     state.items.filter(i => canShip(i) && i.거래처 === c).forEach(i => state.picked.add(String(i.접수번호)));
+    state.sales.filter(s => s.상태 === '판매대기' && s.거래처 === c).forEach(s => state.picked.add(saleKey(s)));
     renderAll(); return;
   }
   const el = e.target.closest('[data-pick]');
@@ -948,50 +1036,51 @@ $('shipList').addEventListener('click', e => {
   const id = el.dataset.pick;
   if (state.picked.has(id)) state.picked.delete(id);
   else {
-    const it = findItem(id);
-    const other = [...state.picked].map(findItem).find(x => x && x.거래처 !== it.거래처);
-    if (other) { toast('거래처가 다른 공구는 따로 보내야 해요. 먼저 "선택 해제"를 눌러 주세요.', { err: true }); return; }
+    if ([...state.picked].some(k => pickClient(k) !== pickClient(id))) { toast('거래처가 다른 것은 따로 보내야 해요. 먼저 "선택 해제"를 눌러 주세요.', { err: true }); return; }
     state.picked.add(id);
   }
   renderAll();
 });
 
 function updateShipBar() {
-  const sel = [...state.picked].map(findItem).filter(Boolean);
-  $('shipBar').classList.toggle('hidden', !(state.tab === 'ship' && sel.length));
-  if (!sel.length) return;
+  const sales = [...state.picked].map(findSaleKey).filter(Boolean);
+  const sel = [...state.picked].filter(k => !findSaleKey(k)).map(findItem).filter(Boolean), client = (sel[0] || sales[0] || {}).거래처;
+  $('shipBar').classList.toggle('hidden', !(state.tab === 'ship' && client));
+  if (!client) return;
   // 직접 손님은 본인이 찾으러 옴 → 기본 방식 "손님 찾아감"
-  if (state.shipClient !== sel[0].거래처) {
-    state.shipClient = sel[0].거래처;
-    $('shipMethod').value = sel[0].거래처 === '직접' ? '손님 찾아감' : '택배';
+  if (state.shipClient !== client) {
+    state.shipClient = client;
+    $('shipMethod').value = client === '직접' ? '손님 찾아감' : '택배';
     $('shipPaid').value = '';
     state.paidTouched = false;
   }
-  $('shipGo').textContent = sel[0].거래처 === '직접' ? '찾아감 처리' : '보내기';
+  $('shipGo').textContent = client === '직접' ? '찾아감 처리' : '보내기';
   const rep = sel.filter(i => i.상태 === '수리완료'), ret = sel.filter(i => i.상태 === '취소');
-  const sum = rep.reduce((s, i) => s + billOf(i), 0);
-  const vat = shopInfo().vat, charge = sum + (vat ? rep.reduce((s, i) => s + Math.floor(billOf(i) * 0.1), 0) : 0);
+  const rSum = rep.reduce((s, i) => s + billOf(i), 0), sSum = sales.reduce((a, s) => a + s.금액, 0), sum = rSum + sSum;
+  const vat = shopInfo().vat, charge = sum + (vat ? rep.reduce((s, i) => s + Math.floor(billOf(i) * 0.1), 0) + sales.reduce((a, s) => a + Math.trunc(s.금액 * 0.1), 0) : 0);
   // 직접 손님은 찾아갈 때 바로 계산하므로 받은 돈 칸을 청구액으로 미리 채움
-  if (sel[0].거래처 === '직접' && !state.paidTouched) $('shipPaid').value = charge ? charge.toLocaleString('ko-KR') : '';
-  $('shipSum').innerHTML = '<b>' + esc(sel[0].거래처) + '</b> · 수리 ' + rep.length + '개 ' + won(sum) + (ret.length ? ' · 반송 ' + ret.length + '개' : '') + (vat && charge !== sum ? '<br>부가세 포함 ' + won(charge) : '');
+  if (client === '직접' && !state.paidTouched) $('shipPaid').value = charge ? charge.toLocaleString('ko-KR') : '';
+  $('shipSum').innerHTML = '<b>' + esc(client) + '</b>' + (rep.length || !sales.length ? ' · 수리 ' + rep.length + '개 ' + won(rSum) : '') + (ret.length ? ' · 반송 ' + ret.length + '개' : '') + (sales.length ? ' · 판매 ' + sales.length + '건 ' + won(sSum) : '') + (vat && charge !== sum ? '<br>부가세 포함 ' + won(charge) : '');
 }
 $('shipPaid').addEventListener('input', () => { state.paidTouched = true; });
 $('shipClear').addEventListener('click', () => { state.picked.clear(); state.shipClient = null; renderAll(); });
 
 $('shipGo').addEventListener('click', async () => {
-  const ids = [...state.picked].map(Number);
-  if (!ids.length) return;
-  const sel = ids.map(findItem);
-  const q = sel[0].거래처 === '직접' ? ids.join(', ') + '번을 손님이 찾아간 것으로 처리할까요?' : sel[0].거래처 + '에 ' + ids.length + '개를 "' + $('shipMethod').value + '"(으)로 보낼까요?\n(' + ids.join(', ') + '번)';
+  const saleIds = [...state.picked].map(findSaleKey).filter(Boolean).map(x => x.판매번호);
+  const ids = [...state.picked].filter(k => !findSaleKey(k)).map(Number);
+  if (!ids.length && !saleIds.length) return;
+  const client = pickClient([...state.picked][0]), direct = client === '직접';
+  const what = [ids.length ? '공구 ' + ids.join(', ') + '번' : '', saleIds.length ? '판매 ' + saleIds.map(n => '판' + n).join(', ') : ''].filter(Boolean).join(' + ');
+  const q = direct ? what + '을(를) 손님이 찾아간 것으로 처리할까요?' : client + '에 ' + (ids.length + saleIds.length) + '개를 "' + $('shipMethod').value + '"(으)로 보낼까요?\n(' + what + ')';
   if (!await confirmBox(q)) return;
   try {
-    const r = await api('ship', { ids, method: $('shipMethod').value, vat: shopInfo().vat, paid: $('shipPaid').value.replace(/,/g, '').trim() });
+    const r = await api('ship', { ids, saleIds, method: $('shipMethod').value, vat: shopInfo().vat, paid: $('shipPaid').value.replace(/,/g, '').trim() });
     $('shipPaid').value = ''; state.paidTouched = false;
     state.picked.clear(); state.shipClient = null;
-    openDialog('<h2>' + (sel[0].거래처 === '직접' ? '찾아감 처리했어요' : '보냈어요') + ' — 전표 ' + esc(r.slipNo) + '번</h2>' +
-      '<p style="font-size:24px">수리 ' + r.repaired + '개 · 반송 ' + r.returned + '개<br>이번 청구 <b>' + won(r.charge != null ? r.charge : r.total) + '</b>' + (r.tax ? ' <span class="muted">(부가세 ' + won(r.tax) + ' 포함)</span>' : '') + '</p>' +
+    openDialog('<h2>' + (direct ? '찾아감 처리했어요' : '보냈어요') + ' — 전표 ' + esc(r.slipNo) + '번</h2>' +
+      '<p style="font-size:24px">' + [ids.length ? '수리 ' + r.repaired + '개 · 반송 ' + r.returned + '개' : '', r.sold ? '판매 ' + r.sold + '건' : ''].filter(Boolean).join(' · ') + '<br>이번 청구 <b>' + won(r.charge != null ? r.charge : r.total) + '</b>' + (r.tax ? ' <span class="muted">(부가세 ' + won(r.tax) + ' 포함)</span>' : '') + '</p>' +
       (r.prev != null ? '<p style="font-size:20px">전잔금 ' + won(r.prev) + ' · 입금 ' + won(r.paid) + ' · <b>잔액 ' + won(r.balance) + '</b></p>' : '') +
-      '<p class="muted">잘못 보냈으면 "최근 3일 동안 보낸 것"에서 하나씩 되돌릴 수 있어요.</p>' +
+      '<p class="muted">잘못 보냈으면 ' + (saleIds.length ? '수리는 아래 "최근 3일 동안 보낸 것", 판매는 🛒 판매 탭 아래쪽' : '"최근 3일 동안 보낸 것"') + '에서 하나씩 되돌릴 수 있어요.</p>' +
       '<div class="btns"><button id="shOk">닫기</button><button class="primary" id="shPrint" style="font-size:22px">🖨 전표 인쇄 (2장)</button></div>');
     $('shOk').onclick = closeDialog;
     $('shPrint').onclick = () => { closeDialog(); printSlip(r.slipNo); };
@@ -1001,17 +1090,330 @@ $('shipGo').addEventListener('click', async () => {
 
 // ───────────────────────── 찾기 ─────────────────────────
 
-let lastFind = [];
+let lastFind = [], lastFindSales = [];
 async function doFind() {
   const q = $('q').value.trim();
   if (!q) return;
-  try { lastFind = await api('search', { q }); renderFind(); } catch (e) { fail(e); }
+  try {
+    // 판매 찾기는 시트 쪽이 옛날 버전이면 없는 것으로 봄 (수리 찾기는 그대로 되게)
+    [lastFind, lastFindSales] = await Promise.all([api('search', { q }), api('searchSale', { q }).catch(e => { if (/알 수 없는 요청/.test(e.message)) return []; throw e; })]);
+    renderFind();
+  } catch (e) { fail(e); }
 }
 function renderFind() {
-  $('findList').innerHTML = lastFind.length ? '<p class="muted">' + lastFind.length + '건 찾았어요</p>' + lastFind.map(i => card(i, 'find')).join('') : '<div class="empty">찾는 게 없어요</div>';
+  $('findList').innerHTML = lastFind.length + lastFindSales.length ? '<p class="muted">' + (lastFind.length + lastFindSales.length) + '건 찾았어요' + (lastFindSales.length ? ' (수리 ' + lastFind.length + ' · 판매 ' + lastFindSales.length + ')' : '') + '</p>' + lastFind.map(i => card(i, 'find')).join('') + lastFindSales.map(s => saleCard(s, 'find')).join('') : '<div class="empty">찾는 게 없어요</div>';
 }
 $('findBtn').addEventListener('click', doFind);
 $('q').addEventListener('keydown', e => { if (e.key === 'Enter') doFind(); });
+
+// ───────────────────────── 판매 (기계·부속) ─────────────────────────
+// 수리 접수와 같은 방식(🎤 말하기 → 칸 채우기 → 저장). 거래처 판매는 "보내기" 탭에서 수리건과 같은 전표로 나가고,
+// 개인 판매(당근·번개장터 등)는 저장하면 바로 끝나거나, 원하면 전표로 보낼 수 있음.
+
+const DAY_KO = ['일', '월', '화', '수', '목', '금', '토'];
+const pad2 = n => ('0' + n).slice(-2);
+const dayStr = d => d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+const dayAgo = n => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - n); return dayStr(d); };
+const dayLabel = s => { const m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? s + ' (' + DAY_KO[new Date(+m[1], m[2] - 1, +m[3]).getDay()] + ')' : String(s || ''); };
+
+// "오늘", "어제", "12/20", "12월 20일", "1220", "2026-12-20", "20261220" → 'yyyy-MM-dd' (못 알아들으면 '')
+function parseDay(text) {
+  const s = String(text || '').replace(/\([^)]*\)|[일월화수목금토]요일/g, '').trim();
+  if (/^오늘$/.test(s)) return dayAgo(0);
+  if (/^어제$/.test(s)) return dayAgo(1);
+  if (/^(그제|그저께)$/.test(s)) return dayAgo(2);
+  let y, mo, d, m;
+  if ((m = s.match(/^(\d{4})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})\s*[일.]?$/)) || (m = s.match(/^(20\d{2})(\d{2})(\d{2})$/))) { y = +m[1]; mo = +m[2]; d = +m[3]; }
+  else if ((m = s.match(/^(\d{1,2})\s*[-./월]\s*(\d{1,2})\s*[일.]?$/)) || (m = s.match(/^(\d{2})(\d{2})$/))) {
+    mo = +m[1]; d = +m[2]; y = new Date().getFullYear();
+    // 1월에 "12/30"이라고 쓰면 작년으로 봄
+    if (new Date(y, mo - 1, d).getTime() - Date.now() > 31 * 24 * 3600e3) y--;
+  } else return '';
+  const t = new Date(y, mo - 1, d);
+  return t.getMonth() === mo - 1 && t.getDate() === d ? dayStr(t) : '';
+}
+
+// 날짜 칸: 직접 쓰기 + 📅 달력(브라우저 달력) + 오늘/어제 버튼
+function dayField(id, value) {
+  return '<div class="row dayrow"><input id="' + id + '" value="' + esc(dayLabel(value)) + '" placeholder="예: 12/20" autocomplete="off">' +
+    '<span class="calwrap"><button type="button" class="calbtn">📅 달력</button><input type="date" id="' + id + 'Cal" tabindex="-1" aria-label="달력에서 고르기"></span>' +
+    '<button type="button" data-ago="0">오늘</button><button type="button" data-ago="1">어제</button></div>' +
+    '<p class="warn hidden" id="' + id + 'Warn">⚠ 날짜를 못 알아들었어요. 12/20처럼 쓰거나 📅 달력에서 골라 주세요.</p>';
+}
+function wireDay(id) {
+  const inp = $(id), cal = $(id + 'Cal'), row = inp.closest('.dayrow');
+  const check = () => {
+    const d = parseDay(inp.value);
+    $(id + 'Warn').classList.toggle('hidden', !!d);
+    if (d) { inp.value = dayLabel(d); cal.value = d; }
+  };
+  inp.addEventListener('change', check);
+  inp.addEventListener('focus', () => inp.select());
+  cal.addEventListener('change', () => { if (cal.value) { inp.value = cal.value; check(); } });
+  row.querySelector('.calbtn').addEventListener('click', () => { try { cal.showPicker(); } catch (e) { cal.focus(); cal.click(); } });
+  row.querySelectorAll('[data-ago]').forEach(b => b.addEventListener('click', () => { inp.value = dayAgo(+b.dataset.ago); check(); }));
+  check();
+}
+
+// ── 말한 문장 나누기 ──
+// "공구임대 노미걸이세트 5개 만원", "당근 마끼다 그라인더 GA4030 8만5천원 010 1234 5678", "어제 계양 엔진톱 두 대 12만원씩"
+const QTY_ONE = { 한: 1, 하나: 1, 두: 2, 둘: 2, 세: 3, 셋: 3, 네: 4, 넷: 4, 다섯: 5, 여섯: 6, 일곱: 7, 여덟: 8, 아홉: 9 };
+const QTY_TEN = { 열: 10, 스물: 20, 스무: 20, 서른: 30, 마흔: 40, 쉰: 50 };
+function splitSale(text, clients) {
+  let s = ' ' + String(text || '').replace(/[,，](?!\d{3})/g, ' ').replace(/\s+/g, ' ').trim() + ' ';
+  const o = { kind: '', client: '', channel: '', day: '', phone: '', qty: null, price: null, spec: '', name: '', rest: '' };
+  const take = (re, fn) => { const m = s.match(re); if (!m) return null; if (fn) fn(m); s = (s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length)).replace(/\s+/g, ' '); return m; };
+
+  take(/(01[016789])[\s.\-]*(\d{3,4})[\s.\-]*(\d{4})(?!\d)/, m => { o.phone = m[1] + '-' + m[2] + '-' + m[3]; }) ||
+    take(/ (0\d{1,2})[\s.\-](\d{3,4})[\s.\-](\d{4})(?!\d)/, m => { o.phone = m[1] + '-' + m[2] + '-' + m[3]; });
+  take(/ (오늘|어제|그제|그저께)(?:자|날짜)?(?:에|로)?(?= )/, m => { o.day = parseDay(m[1]); }) ||
+    take(/ (\d{1,2})\s*월\s*(\d{1,2})\s*일(?:자|날짜)?(?:에|로)?(?= )/, m => { o.day = parseDay(m[1] + '/' + m[2]); });
+  take(/ (?:당근(?:\s*(?:마켓|마캣))?)(?:에서|으로|에)?(?= )/, () => { o.kind = 'person'; o.channel = '당근마켓'; }) ||
+    take(/ (?:번개\s*장터|번장)(?:에서|으로|에)?(?= )/, () => { o.kind = 'person'; o.channel = '번개장터'; });
+  if (!o.kind) {
+    // 거래처 이름: 문장 맨 앞에 있을 때만 (물건 이름과 헷갈리지 않게 짧은 이름은 "○○에"라고 해야 알아들음)
+    (clients || []).filter(c => c !== '직접').sort((a, b) => b.length - a.length).some(c => {
+      const pat = c.replace(/\s/g, '').split('').map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s*');
+      return take(new RegExp('^ ' + pat + (c.replace(/\s/g, '').length >= 3 ? '(?:에서|한테|으로|에|로)?' : '(?:한테|에)') + '(?= )', 'i'), () => { o.kind = 'client'; o.client = c; });
+    });
+  }
+  let minus = false;
+  take(/ (?:반품|반납)(?:이요|요|받음|받았어요)?(?= )/, () => { minus = true; });
+  take(/(?:을|를)? (?:팔았(?:어요?|습니다|다|음)|판매(?:했어요?|했습니다|함)?|나갔(?:어요?|습니다))(?= )/);
+
+  // 수량: "5개", "다섯 개", "열두 대" → 빼고 그 자리에 § 표시를 남김 (바로 뒤 금액이 "5개에 5만원"처럼 전체 금액인지 보려고)
+  const UNIT = '(?:개|대|세트|셋트|셋|박스|통|봉지|봉|장|벌|자루|켤레|롤|병|조|EA|ea)';
+  const ONES = '한|하나|두|둘|세|셋|네|넷|다섯|여섯|일곱|여덟|아홉';
+  const qm = s.match(new RegExp(' (\\d{1,4}|(?:(?:열|스물|서른|마흔|쉰)\\s?)?(?:' + ONES + ')|열|스무|서른|마흔|쉰)\\s?' + UNIT + '(에|를|을|만)?(?= )'));
+  if (qm) {
+    let w = qm[1].replace(/\s/g, ''), n = 0;
+    if (/^\d+$/.test(w)) n = +w;
+    else {
+      Object.keys(QTY_TEN).some(k => { if (w.indexOf(k) === 0) { n = QTY_TEN[k]; w = w.slice(k.length); return true; } return false; });
+      n += QTY_ONE[w] || 0;
+    }
+    if (n) { o.qty = n; s = s.slice(0, qm.index) + ' §' + (qm[2] === '에' ? '에' : '') + s.slice(qm.index + qm[0].length); }
+  }
+
+  // 단가: "…원"으로 끝나는 금액 → "8만5천" → 맨 끝의 1,000 이상 숫자. 한 덩어리만 봐서 모델 숫자와 안 섞임 ("GA4030 45000원")
+  const NUM = '(?:\\d[\\d,]*\\s*만(?:\\s*\\d[\\d,]*(?:\\s*천)?(?:\\s*\\d+\\s*백)?)?|\\d+\\s*천(?:\\s*\\d+\\s*백)?|\\d[\\d,]*|[일이삼사오육칠팔구십백천만]*[십백천만](?:\\s?[일이삼사오육칠팔구십백천]*[십백천])?)';
+  const LEAD = ' ((?:§에?|하나에|개당|한\\s?개에|대당|합쳐서|합계|다\\s?해서|전부|총|단가|가격|\\s)*)';
+  let ctx = '';
+  const setPrice = m => { o.price = Demo.parseKoreanNumber(m[2]); ctx = m[1] + '|' + (m[3] || ''); };
+  take(new RegExp(LEAD + '(' + NUM + ')\\s*원(\\s?씩|에|으로|이요|이에요|입니다)?(?= )'), setPrice) ||
+    take(new RegExp(LEAD + '(\\d[\\d,]*\\s*만(?:\\s*\\d+\\s*천)?|\\d+\\s*천|[일이삼사오육칠팔구십]*만\\s?[일이삼사오육칠팔구]?천)(\\s?씩|에|으로)?(?= )'), setPrice) ||
+    take(new RegExp(LEAD + '(\\d[\\d,]{3,})(\\s?씩|에|으로)?(?= (?:§에? )?$)'), setPrice);
+  s = s.replace(/§에?/g, ' ');
+  // "5개에 5만원"·"다 해서 5만원" → 전체 금액이므로 수량으로 나눔. "만원씩"·"하나에 만원"은 단가 그대로
+  const each = /씩|개당|대당|하나에|한\s?개에|단가/.test(ctx), total = !each && /§에|합쳐서|합계|해서|전부|총/.test(ctx);
+  if (total && o.qty > 1 && o.price) { const u = o.price / o.qty; if (Number.isInteger(u)) o.price = u; else { o.split = o.price; o.price = null; } }
+  if (minus) o.qty = -Math.abs(o.qty || 1);
+
+  o.rest = s.replace(/(^| )(하나에|개당|대당|합쳐서|합계|다 ?해서|전부|총|단가|가격|에)(?= |$)/g, ' ').replace(/\s+/g, ' ').trim();
+  const mm = o.rest.match(/[A-Za-z]{1,6}[\s\-]?\d{1,5}[A-Za-z0-9\-]*(?:\s?[A-Za-z](?![A-Za-z가-힣]))?/);
+  if (mm) { o.spec = mm[0].replace(/\s/g, '').toUpperCase(); o.name = o.rest.replace(mm[0], ' ').replace(/\s+/g, ' ').trim(); }
+  else o.name = o.rest;
+  return o;
+}
+
+// ── 화면 ──
+const SF = { name: 'sName', spec: 'sSpec', qty: 'sQty', price: 'sPrice', phone: 'sPhone', memo: 'sMemo' };
+let saleRaw = '', saleKind = 'client';
+const saleKey = s => '판' + s.판매번호;
+const numOf = v => { const t = String(v == null ? '' : v).replace(/[,\s원]/g, ''); if (!t) return null; const m = t.match(/^-?\d+(\.\d+)?$/); return m ? Number(t) : Demo.parseKoreanNumber(t); };
+
+$('sDayBox').innerHTML = dayField('sDay', dayAgo(0));
+wireDay('sDay');
+
+function setSaleKind(k) {
+  saleKind = k;
+  $('sKindClient').classList.toggle('on', k === 'client'); $('sKindPerson').classList.toggle('on', k === 'person');
+  $('sClientBox').classList.toggle('hidden', k !== 'client'); $('sPersonBox').classList.toggle('hidden', k !== 'person'); $('sCloseBox').classList.toggle('hidden', k !== 'person');
+}
+$('sKindClient').addEventListener('click', () => setSaleKind('client'));
+$('sKindPerson').addEventListener('click', () => setSaleKind('person'));
+$('sClosed').addEventListener('change', () => $('sPayBox').classList.toggle('hidden', !$('sClosed').checked));
+
+function renderSaleClients() {
+  const sel = $('sClient'), cur = sel.value || localStorage.getItem(LS.LAST_SALE_CLIENT) || '';
+  const names = state.clients.filter(c => c !== '직접');
+  sel.innerHTML = names.length ? names.map(n => '<option>' + esc(n) + '</option>').join('') : '<option value="">거래처를 추가해 주세요</option>';
+  if (names.indexOf(cur) >= 0) sel.value = cur;
+}
+$('sAddClient').addEventListener('click', () => addClientDialog(name => { renderSaleClients(); $('sClient').value = name; }));
+
+function updateSaleSum() {
+  const q = $('sQty').value.trim() ? numOf($('sQty').value) : 1, p = numOf($('sPrice').value);
+  $('sSum').innerHTML = q && p != null ? commas(q) + '개 × ' + won(p) + ' = <b>' + won(Math.round(q * p)) + '</b>' : '';
+}
+['sQty', 'sPrice'].forEach(id => $(id).addEventListener('input', updateSaleSum));
+
+function setSaleHeard(fin, interim) {
+  $('sHeard').innerHTML = (fin || interim) ? esc(fin) + ' <span class="interim">' + esc(interim || '') + '</span>' : '<span class="muted">말한 내용이 여기에 나와요. 직접 써도 돼요.</span>';
+}
+const SALE_MIC = '🎤<br>누르고 말하기';
+if (!SR) { $('sMicBtn').disabled = true; $('sMicHelp').innerHTML = $('micHelp').innerHTML; }
+$('sMicBtn').addEventListener('click', () => {
+  if (!oneRec) setSaleHeard('', '듣고 있어요…');
+  listenOnce($('sMicBtn'), SALE_MIC, t => { setSaleHeard(t, ''); parseSaleText(t); }, setSaleHeard);
+});
+$('sParseBtn').addEventListener('click', () => { const t = $('sTypeIn').value.trim(); if (t) { setSaleHeard(t, ''); parseSaleText(t); } });
+$('sTypeIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('sParseBtn').click(); });
+
+async function parseSaleText(text) {
+  saleRaw = (saleRaw ? saleRaw + ' / ' : '') + text;
+  const o = splitSale(text, state.clients);
+  if (o.kind) setSaleKind(o.kind);
+  if (o.client) $('sClient').value = o.client;
+  if (o.channel) $('sChannel').value = o.channel;
+  if (o.day) { $('sDay').value = o.day; $('sDay').dispatchEvent(new Event('change')); }
+  if (o.phone) $('sPhone').value = o.phone;
+  if (o.qty != null) $('sQty').value = o.qty;
+  if (o.price != null) $('sPrice').value = commas(o.price);
+  updateSaleSum();
+  let name = o.name, spec = o.spec, ai = false;
+  if (o.rest) {
+    $('sAiTag').textContent = '(칸 나누는 중…)';
+    // AI는 품명·규격만 다듬음. 안 되면(키 없음, 인터넷 문제) 간단 규칙 결과를 그대로 씀
+    try { const r = await api('parseSale', { text: o.rest }); if (r.ai) { name = r.name || (r.spec ? '' : name); spec = r.spec; ai = true; } } catch (e) { console.warn(e); }
+  }
+  if (name) $('sName').value = name;
+  if (spec) $('sSpec').value = spec;
+  $('sAiTag').textContent = o.split ? '(전체 ' + won(o.split) + '이 수량으로 딱 안 나눠져요 — 단가를 직접 써 주세요)' : ai ? '(AI가 나눴어요 — 틀리면 고쳐 주세요)' : '(자동으로 나눴어요 — 틀리면 고쳐 주세요)';
+}
+
+function clearSaleForm() {
+  Object.values(SF).forEach(id => { $(id).value = ''; });
+  $('sTypeIn').value = ''; saleRaw = ''; $('sAiTag').textContent = ''; setSaleHeard('', ''); updateSaleSum();
+}
+$('sClearBtn').addEventListener('click', clearSaleForm);
+
+// 시트 쪽(Code.gs)이 아직 옛날 버전이면 알아듣기 쉽게 알려 줌
+function saleFail(e) { fail(/알 수 없는 요청/.test(e.message || '') ? new Error('구글 시트의 Code.gs가 아직 옛날 버전이에요. 새 Code.gs를 붙여넣고 "새 버전"으로 배포해야 판매를 저장할 수 있어요.') : e); }
+
+$('sSaveBtn').addEventListener('click', async () => {
+  const v = k => $(SF[k]).value.trim();
+  if (!v('name') && v('spec')) { $('sName').value = v('spec'); $('sSpec').value = ''; }
+  if (!v('name')) { toast('품명이 비어 있어요. 먼저 말하거나 써 주세요.', { err: true }); $('sName').focus(); return; }
+  const client = saleKind === 'client' ? $('sClient').value : '직접';
+  if (!client) { toast('거래처를 먼저 추가해 주세요.', { err: true }); return; }
+  const day = parseDay($('sDay').value);
+  if (!day) { toast('판매 날짜를 확인해 주세요. 예: 12/20', { err: true }); $('sDay').focus(); return; }
+  const qty = v('qty') ? numOf(v('qty')) : 1, price = v('price') ? numOf(v('price')) : '';
+  if (!qty) { toast('수량을 숫자로 써 주세요.', { err: true }); $('sQty').focus(); return; }
+  if (price === null) { toast('단가를 숫자로 써 주세요. 예: 45000 또는 4만5천', { err: true }); $('sPrice').focus(); return; }
+  if (price === '' && !await confirmBox('단가가 비어 있어요.\n이대로 저장하면 0원으로 들어가요. 그냥 저장할까요?')) { $('sPrice').focus(); return; }
+  const closed = saleKind === 'person' && $('sClosed').checked;
+  $('sSaveBtn').disabled = true;
+  try {
+    const r = await api('addSale', { client, channel: saleKind === 'person' ? $('sChannel').value : '', day, name: v('name'), spec: v('spec'), qty, price,
+      phone: v('phone'), memo: v('memo'), raw: saleRaw, closed, payBy: closed ? $('sPayBy').value : '' });
+    if (saleKind === 'client') localStorage.setItem(LS.LAST_SALE_CLIENT, client);
+    toast(r.품명 + ' ' + won(r.금액) + (closed ? ' 판매를 저장했어요' : ' 저장했어요 — 📦 보내기에서 전표로 나가요'), { ms: 5000 });
+    clearSaleForm();           // 거래처·날짜는 그대로 두어 이어서 넣기 편하게
+    replaceSale(r); loadBoard(true);
+  } catch (e) { saleFail(e); }
+  finally { $('sSaveBtn').disabled = false; }
+});
+
+function saleCard(s, mode) {
+  const no = esc(s.판매번호), key = saleKey(s), pick = mode === 'ship', sel = pick && state.picked.has(key), wait = s.상태 === '판매대기';
+  const who = s.거래처 === '직접' ? '개인' + (s.판매경로 ? ' · ' + s.판매경로 : '') : s.거래처;
+  let acts = '';
+  if (!pick) {
+    acts = (wait ? '' : '<button class="small" data-sact="undo" data-id="' + no + '">↶ 되돌리기</button>') +
+      '<button class="small" data-sact="edit" data-id="' + no + '">고치기</button>' +
+      (s.전표번호 ? '<button class="small" data-act="print" data-slip="' + esc(s.전표번호) + '">🖨 전표 ' + esc(s.전표번호) + '번</button>' : '');
+  }
+  return '<div class="card st-' + esc(s.상태) + (pick ? ' pick' : '') + (sel ? ' sel' : '') + '"' + (pick ? ' data-pick="' + esc(key) + '"' : '') + '>' +
+    '<div class="num sale">' + (pick ? '<div class="check">' + (sel ? '✓' : '') + '</div>' : '') + '판' + no + '<small>' + esc(who) + '</small></div>' +
+    '<div class="body"><div class="what">' + esc(s.품명) + (s.규격 ? ' <span class="model">' + esc(s.규격) + '</span>' : '') + ' <span class="chip ' + esc(s.상태) + '">' + (wait ? '판매 · 보낼 것' : '판매') + '</span></div>' +
+      '<div class="row" style="gap:18px;margin-top:4px">' + (s.고객전화 ? '<a class="phone" href="tel:' + esc(String(s.고객전화).replace(/\D/g, '')) + '">' + esc(s.고객전화) + '</a>' : '') +
+        (empty(s.단가) ? '<span class="price none">단가 없음!</span>' : '<span>' + commas(s.수량) + '개 × ' + won(s.단가) + '</span><span class="price">' + won(s.금액) + '</span>') + '</div>' +
+      (s.메모 ? '<div class="meta">📝 ' + esc(s.메모) + '</div>' : '') +
+      '<div class="meta">판매일 ' + esc(dayLabel(s.판매일)) + (s.받은방법 ? ' · ' + esc(s.받은방법) + '(으)로 받음' : '') + (s.전표번호 ? ' · 전표 ' + esc(s.전표번호) + '번(' + esc(s.출고방식) + ')' : '') + '</div></div>' +
+    (acts ? '<div class="acts">' + acts + '</div>' : '') + '</div>';
+}
+
+function renderSales() {
+  renderSaleClients();
+  const wait = state.sales.filter(s => s.상태 === '판매대기').sort((a, b) => a.판매번호 - b.판매번호);
+  const done = state.sales.filter(s => s.상태 === '판매완료').sort((a, b) => b.판매번호 - a.판매번호);
+  const groups = {};
+  wait.forEach(s => { (groups[s.거래처] = groups[s.거래처] || []).push(s); });
+  $('sWaitList').innerHTML = wait.length ? Object.keys(groups).sort().map(c => {
+    const sum = groups[c].reduce((a, s) => a + s.금액, 0);
+    return '<div class="shipgroup"><h3><span class="grow">' + esc(c === '직접' ? '개인' : c) + ' <span class="muted">(' + groups[c].length + '건 · ' + won(sum) + ')</span></span>' +
+      '<button class="ok full-only" data-goship="' + esc(c) + '">📦 보내기 / 전표</button></h3><div class="list">' + groups[c].map(s => saleCard(s, 'sale')).join('') + '</div></div>';
+  }).join('') : '<div class="empty">아직 안 보낸 판매가 없어요</div>';
+  $('sDoneList').innerHTML = done.length ? done.map(s => saleCard(s, 'sale')).join('') : '<div class="empty">없어요</div>';
+}
+$('sWaitList').addEventListener('click', e => {
+  const b = e.target.closest('[data-goship]'); if (!b) return;
+  state.picked.clear(); state.shipClient = null;
+  state.sales.filter(s => s.상태 === '판매대기' && s.거래처 === b.dataset.goship).forEach(s => state.picked.add(saleKey(s)));
+  showTab('ship'); renderAll(); window.scrollTo(0, 0);
+  if (state.items.some(i => canShip(i) && i.거래처 === b.dataset.goship)) toast('같이 보낼 수리 공구가 있으면 눌러서 고르세요. 전표 한 장으로 나가요.', { ms: 6000 });
+});
+
+function replaceSale(r) {
+  const k = state.sales.findIndex(s => s.판매번호 === r.판매번호);
+  if (k >= 0) state.sales[k] = r; else state.sales.push(r);
+  const f = lastFindSales.findIndex(s => s.판매번호 === r.판매번호);
+  if (f >= 0) { lastFindSales[f] = r; renderFind(); }
+  if (r.상태 !== '판매대기') state.picked.delete(saleKey(r));
+  renderAll();
+}
+
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button[data-sact]'); if (!b) return;
+  const s = state.sales.concat(lastFindSales).find(x => String(x.판매번호) === b.dataset.id); if (!s) return;
+  if (b.dataset.sact === 'edit') return editSale(s);
+  if (!await confirmBox('판매 ' + s.판매번호 + '번 (' + s.품명 + ')을 되돌릴까요?\n' + (s.전표번호 ? '전표 ' + s.전표번호 + '번 금액에서 빠지고, ' : '') + '"보낼 것"으로 돌아가요.')) return;
+  try { replaceSale(await api('undoSale', { id: s.판매번호 })); toast('판매 ' + s.판매번호 + '번을 되돌렸어요'); loadBoard(true); } catch (err) { saleFail(err); }
+});
+
+function editSale(s) {
+  const locked = !!s.전표번호, dis = locked ? ' disabled' : '';
+  const names = [...new Set((state.clients.length ? state.clients : []).concat([s.거래처]))];
+  const inp = (k, lab, extra) => '<div><label>' + lab + '</label><input data-f="' + k + '" value="' + esc(k === '단가' ? commas(s[k]) : s[k]) + '"' + (extra || '') + '></div>';
+  const sel = (k, lab, list) => '<div><label>' + lab + '</label><select data-f="' + k + '">' + [...new Set([s[k] || ''].concat(list))].map(x => '<option' + (x === (s[k] || '') ? ' selected' : '') + '>' + esc(x) + '</option>').join('') + '</select></div>';
+  openDialog('<h2>판매 ' + esc(s.판매번호) + '번 고치기</h2>' +
+    (locked ? '<p class="warn">전표 ' + esc(s.전표번호) + '번으로 나간 건이라 거래처·수량·단가는 잠겨 있어요. 바꾸려면 먼저 "↶ 되돌리기"를 눌러 주세요.</p>' : '') +
+    '<label>거래처 (개인은 "직접")</label><select data-f="거래처"' + dis + '>' + names.map(n => '<option' + (n === s.거래처 ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</select>' +
+    '<label>판매 날짜</label>' + dayField('seDay', s.판매일) +
+    '<div class="grid2">' + inp('품명', '품명') + inp('규격', '모델 / 규격') + inp('수량', '수량', dis) + inp('단가', '단가 (원)', dis) + inp('고객전화', '고객 전화', ' inputmode="tel"') + inp('메모', '메모') +
+      (s.거래처 === '직접' ? sel('판매경로', '판매한 곳', SALE_CHANNELS) + (s.상태 === '판매완료' && !locked ? sel('받은방법', '돈 받은 방법', SALE_PAYS) : '') : '') + '</div>' +
+    (s.원본음성 ? '<p class="muted">처음 말한 내용: ' + esc(s.원본음성) + '</p>' : '') +
+    '<div class="btns"><button id="seNo">닫기</button><button class="primary" id="seOk">저장</button></div>' +
+    (locked ? '' : '<div class="btns" style="margin-top:18px"><button class="no" id="seDel">🗑 이 판매 지우기</button></div>'));
+  wireDay('seDay');
+  $('seNo').onclick = closeDialog;
+  if ($('seDel')) $('seDel').onclick = async () => {
+    if (!await confirmBox('판매 ' + s.판매번호 + '번을 지울까요?\n' + [s.거래처, s.품명, s.규격, won(s.금액)].filter(Boolean).join(' · ') + '\n\n지우면 되돌릴 수 없어요.')) return;
+    try {
+      await api('deleteSale', { id: s.판매번호 });
+      state.sales = state.sales.filter(x => x.판매번호 !== s.판매번호); lastFindSales = lastFindSales.filter(x => x.판매번호 !== s.판매번호);
+      state.picked.delete(saleKey(s)); renderFind(); renderAll(); toast('판매 ' + s.판매번호 + '번을 지웠어요'); loadBoard(true);
+    } catch (e) { saleFail(e); }
+  };
+  $('seOk').onclick = async () => {
+    const fields = {}, day = parseDay($('seDay').value);
+    if (!day) { $('seDay').focus(); return; }
+    if (day !== s.판매일) fields.판매일 = day;
+    let bad = '';
+    $('dialog').querySelectorAll('[data-f]').forEach(el => {
+      if (el.disabled) return;
+      const k = el.dataset.f; let v = el.value.trim();
+      if (k === '수량' || k === '단가') { if (v) { const n = numOf(v); if (n == null || (k === '수량' && !n)) bad = k; v = String(n); } else if (k === '수량') bad = k; }
+      if (String(s[k] == null ? '' : s[k]) !== v) fields[k] = v;
+    });
+    if (bad) { toast(bad + '을(를) 숫자로 써 주세요.', { err: true }); return; }
+    if (!Object.keys(fields).length) { closeDialog(); return; }
+    try { const r = await api('updateSale', { id: s.판매번호, fields }); closeDialog(); replaceSale(r); toast('판매 ' + s.판매번호 + '번을 고쳤어요'); }
+    catch (e) { saleFail(e); }
+  };
+}
 
 // ───────────────────────── 설정 ─────────────────────────
 
@@ -1033,7 +1435,7 @@ function openSettings(first) {
     '<p id="sMsg" class="muted"></p>' +
     (first ? '' : '<p><button id="sShop">🏪 가게 정보 (전표에 찍히는 내용)</button></p>') +
     (first ? '' : '<hr style="border:0;border-top:2px solid var(--line);margin:18px 0 4px"><h2 style="font-size:22px">화면</h2>' +
-      '<label class="row" style="font-weight:400"><input type="checkbox" id="sSimple" style="width:26px;height:26px"' + (localStorage.getItem(LS.SIMPLE) === '1' ? ' checked' : '') + '> 간단 화면 (접수 + 전화할 곳만 보이기)</label>' +
+      '<label class="row" style="font-weight:400"><input type="checkbox" id="sSimple" style="width:26px;height:26px"' + (localStorage.getItem(LS.SIMPLE) === '1' ? ' checked' : '') + '> 간단 화면 (접수 · 증상·견적 · 전화할 곳 · 판매만 보이기)</label>' +
       '<label class="row" style="font-weight:400"><input type="checkbox" id="sSpeak" style="width:26px;height:26px"' + (localStorage.getItem(LS.SPEAK) === '0' ? '' : ' checked') + '> 접수번호를 소리로 읽어 주기</label>' +
       (isDemo() ? '<label for="sGem">체험 모드 사진 인식용 제미나이 API 키 (선택)</label><input id="sGem" placeholder="없으면 예시 결과가 나와요" value="' + esc(localStorage.getItem(LS.GEMINI) || '') + '">' +
         '<p class="muted" style="margin:4px 0 0">aistudio.google.com 에서 받은 키. 이 브라우저에만 저장돼요. 시트를 연결하면 시트에 저장한 키를 써요.</p>' : '') +
@@ -1088,7 +1490,7 @@ applyView();
 $('refreshBtn').addEventListener('click', () => loadBoard(false));
 
 function afterConfig() {
-  state.batch = null; state.batchClient = null; state.batchCount = 0; state.picked.clear(); lastFind = [];
+  state.batch = null; state.batchClient = null; state.batchCount = 0; state.picked.clear(); lastFind = []; lastFindSales = [];
   $('fKeepBatch').checked = false; $('findList').innerHTML = '';
   updateModeTag(); loadBoard(false);
 }
@@ -1118,6 +1520,19 @@ function openShopInfo() {
   };
 }
 
+// A4 반 장에 맞추기: 넘치면 빈 줄을 줄이고 → 줄 간격을 좁히고 → 그래도 넘치면 false(장마다 따로 인쇄)
+function fitSlips() {
+  const area = $('printArea'), slips = [...area.querySelectorAll('.slip')];
+  area.style.cssText = 'display:block;position:absolute;left:-9999px;top:0;width:194mm';
+  const over = () => slips.some(e => e.lastElementChild.getBoundingClientRect().bottom > e.getBoundingClientRect().bottom - 1);
+  const dropBlank = () => slips.map(e => e.querySelector('.lines tr.empty')).filter(Boolean).map(e => e.remove()).length;
+  while (over() && dropBlank());
+  if (over()) slips.forEach(e => e.classList.add('tight'));
+  const ok = !over();
+  area.style.cssText = '';
+  return ok;
+}
+
 const ROWS_HALF = 12; // A4 반 장에 들어가는 줄 수
 async function printSlip(no) {
   try {
@@ -1125,10 +1540,13 @@ async function printSlip(no) {
     const sh = shopInfo();
     if (!sh.name) toast('⚙ 설정 > 가게 정보를 넣으면 전표에 가게 이름·주소가 찍혀요', { ms: 5000 });
     const vat = d.slip.부가세 != null && d.slip.부가세 !== undefined ? d.slip.부가세 === '별도' : sh.vat;
-    const lines = d.items.map(lineOf.bind(null, vat));
+    const lines = d.items.map(lineOf.bind(null, vat)).concat((d.sales || []).map(saleLineOf.bind(null, vat)));
+    d.slip.saleCount = (d.sales || []).length;
     sh.vat = vat;
+    const draw = long => { $('printArea').innerHTML = ['공급받는자 보관용', '공급자 보관용'].map(c => slipHtml(d.slip, lines, sh, c, long)).join(''); };
     const long = lines.length > ROWS_HALF;
-    $('printArea').innerHTML = ['공급받는자 보관용', '공급자 보관용'].map(c => slipHtml(d.slip, lines, sh, c, long)).join('');
+    draw(long);
+    if (!long && !fitSlips()) draw(true);
     setTimeout(() => window.print(), 50);
   } catch (e) { fail(e); }
 }
@@ -1144,6 +1562,11 @@ function lineOf(vat, i) {
     model: i.모델 || '', qty: 1, retail: returned || empty(i.견적) ? '' : Number(i.견적), whole: returned || empty(i.도매가) ? '' : Number(i.도매가), supply: price, tax,
     note: '#' + i.접수번호,
   };
+}
+
+function saleLineOf(vat, s) {
+  return { md: String(s.판매일 || '').slice(5, 10).replace('-', '.'), name: s.품명, tel: String(s.고객전화 || ''), model: s.규격 || '', qty: s.수량,
+    retail: '', whole: empty(s.단가) ? '' : Number(s.단가), supply: s.금액, tax: vat ? Math.trunc(s.금액 * 0.1) : 0 };
 }
 
 function slipHtml(slip, lines, sh, copy, long) {
@@ -1163,9 +1586,9 @@ function slipHtml(slip, lines, sh, copy, long) {
       '<tr><th>업태</th><td>' + sup('type') + '</td><th>종목</th><td>' + sup('item') + '</td></tr>' +
       '<tr><th colspan="2">전화</th><td>' + sup('tel') + '</td><th>팩스</th><td>' + sup('fax') + '</td></tr></table></div>' +
     '<table class="sum"><tr><th>합계금액</th><td>' + n(supply + tax) + '원' + (sh.vat ? ' <span style="font-size:9pt;font-weight:400">(공급가액 ' + n(supply) + ' + 세액 ' + n(tax) + ')</span>' : '') + '</td></tr></table>' +
-    '<table class="lines"><tr><th style="width:11mm">월일</th><th>품명</th><th style="width:23mm">연락처</th><th style="width:17mm">규격</th><th style="width:8mm">수량</th><th style="width:16mm">도매가</th><th style="width:18mm">공급가액</th><th style="width:14mm">세액</th><th class="retail" style="width:16mm">소매가</th></tr>' +
+    '<table class="lines"><tr><th style="width:11mm">월일</th><th>품명</th><th style="width:23mm">연락처</th><th style="width:17mm">규격</th><th style="width:8mm">수량</th><th style="width:16mm">' + (slip.saleCount ? '도매가<br>(단가)' : '도매가') + '</th><th style="width:18mm">공급가액</th><th style="width:14mm">세액</th><th class="retail" style="width:16mm">소매가</th></tr>' +
       rows + pad + '</table>' +
-    '<table class="foot"><tr><th>수리</th><td class="n">' + esc(slip.수리건수) + '건</td><th>반송</th><td class="n">' + esc(slip.반송건수) + '건</td>' +
+    '<table class="foot"><tr><th>수리</th><td class="n">' + esc(slip.수리건수) + '건</td><th>반송</th><td class="n">' + esc(slip.반송건수) + '건</td>' + (slip.saleCount ? '<th>판매</th><td class="n">' + slip.saleCount + '건</td>' : '') +
       '<th>공급가액</th><td class="n">' + n(supply) + '</td><th>세액</th><td class="n">' + n(tax) + '</td><th>인수자</th><td style="width:22mm"></td></tr></table>' +
     '<table class="foot" style="margin-top:1mm"><tr><th>전잔금</th><td class="n">' + n(slip.전잔금) + '</td><th>이번 합계</th><td class="n">' + n(supply + tax) + '</td>' +
       '<th>총계</th><td class="n">' + n((Number(slip.전잔금) || 0) + supply + tax) + '</td><th>입금</th><td class="n">' + n(slip.입금) + '</td>' +
@@ -1194,6 +1617,10 @@ const Demo = (() => {
       입고일시: ago(30), 수락일시: '', 취소일시: '', 수리완료일시: '', 출고일시: '', 전표번호: '', 출고방식: '', 메모: '', 원본음성: '' }, extra || {});
     return {
       clients: ['직접', '공구임대'], pays: [],
+      sales: [
+        { 판매번호: 1, 판매일: dayAgo(0), 거래처: '공구임대', 판매경로: '', 고객전화: '', 품명: '노미걸이세트', 규격: 'PH65A', 수량: 5, 단가: 10000, 상태: '판매대기', 받은방법: '', 전표번호: '', 출고방식: '', 완료일시: '', 메모: '', 입력일시: ago(2), 원본음성: '' },
+        { 판매번호: 2, 판매일: dayAgo(1), 거래처: '직접', 판매경로: '당근마켓', 고객전화: '010-7777-8888', 품명: '중고 마끼다 드릴', 규격: 'HP1630', 수량: 1, 단가: 60000, 상태: '판매완료', 받은방법: '엄마 통장', 전표번호: '', 출고방식: '', 완료일시: ago(20), 메모: '', 입력일시: ago(20), 원본음성: '' },
+      ],
       slips: [{ 전표번호: 1, 거래처: '공구임대', 출고일시: ago(24 * 6), 출고방식: '택배', 접수번호목록: '', 수리건수: 3, 반송건수: 0, 합계: 100000, 세액: 10000, 청구액: 110000, 부가세: '별도', 전잔금: 0, 입금: 0, 잔액: 110000 }],
       items: [
         it(1, 1, '공구임대', '010-2345-6789', '마끼다 그라인더', 'GA4030', '스위치 불량', 45000, ST.WAIT, { 도매가: 35000 }),
@@ -1205,14 +1632,17 @@ const Demo = (() => {
       ],
     };
   }
-  function db() { let d; try { d = JSON.parse(localStorage.getItem(LS.DEMO_DB)) || seed(); } catch (e) { d = seed(); } d.pays = d.pays || []; return d; }
+  function db() { let d; try { d = JSON.parse(localStorage.getItem(LS.DEMO_DB)) || seed(); } catch (e) { d = seed(); } d.pays = d.pays || []; d.sales = d.sales || []; return d; }
+  const saleAmt = r => Math.round((Number(r.수량) || 0) * (Number(r.단가) || 0));
+  function saleOut(r) { const o = Object.assign({}, r, { 금액: saleAmt(r) }); ['완료일시', '입력일시'].forEach(k => { if (o[k]) o[k] = fmt(o[k]); }); return o; }
+  function findSale(d, id) { const r = d.sales.find(x => String(x.판매번호) === String(id)); if (!r) throw new Error('판매 ' + id + '번을 찾을 수 없어요.'); return r; }
   function balances(d) {
     const o = {};
     d.slips.forEach(x => { if (x.거래처 !== '직접') o[x.거래처] = (o[x.거래처] || 0) + (Number(x.청구액 != null ? x.청구액 : x.합계) || 0); });
     d.pays.forEach(x => { if (x.거래처 !== '직접') o[x.거래처] = (o[x.거래처] || 0) - (Number(x.금액) || 0); });
     return o;
   }
-  const taxOf = v => Math.floor((Number(v) || 0) * 0.1);
+  const taxOf = v => Math.trunc((Number(v) || 0) * 0.1);
   function save(d) { localStorage.setItem(LS.DEMO_DB, JSON.stringify(d)); }
   function out(r) { const o = Object.assign({}, r); ['입고일시', '수락일시', '취소일시', '수리완료일시', '출고일시'].forEach(k => { if (o[k]) o[k] = fmt(o[k]); }); return o; }
   function find(d, id) { const r = d.items.find(x => String(x.접수번호) === String(id)); if (!r) throw new Error(id + '번 접수를 찾을 수 없어요.'); return r; }
@@ -1269,7 +1699,7 @@ const Demo = (() => {
     ping: () => ({ now: fmt(new Date()), ai: false }),
     board(d) {
       const cut = Date.now() - 3 * 24 * 3600e3;
-      return { items: d.items.filter(r => !(r.상태 === ST.SHIPPED || r.상태 === ST.RETURNED) || (r.출고일시 && new Date(r.출고일시).getTime() >= cut)).map(out), clients: d.clients.slice(), balances: balances(d), now: fmt(new Date()) };
+      return { items: d.items.filter(r => !(r.상태 === ST.SHIPPED || r.상태 === ST.RETURNED) || (r.출고일시 && new Date(r.출고일시).getTime() >= cut)).map(out), sales: d.sales.filter(r => r.상태 !== '판매완료' || new Date(r.완료일시).getTime() >= cut).map(saleOut), clients: d.clients.slice(), balances: balances(d), now: fmt(new Date()) };
     },
     search(d, p) {
       const q = String(p.q || '').trim(); if (!q) return [];
@@ -1278,7 +1708,7 @@ const Demo = (() => {
       const key = dm ? p2(dm[1]) + '-' + p2(dm[2]) : null;
       return d.items.filter(r => {
         if (key) return ['입고일시', '출고일시', '취소일시'].some(h => r[h] && fmt(r[h]).slice(5, 10) === key);
-        if (/^\d{1,4}$/.test(q)) return String(r.고객전화).replace(/\D/g, '').endsWith(q) || String(r.접수번호) === q;
+        if (/^\d{1,4}$/.test(q)) { const ph = String(r.고객전화).replace(/\D/g, ''); return ph.endsWith(q) || (normPhone(ph).split('-')[1] || '') === q || String(r.접수번호) === q; }
         const hay = ['거래처', '고객전화', '기계명', '모델', '증상', '메모'].map(h => String(r[h])).join(' ').toLowerCase();
         return hay.replace(/\s/g, '').indexOf(qL) >= 0 || (qD.length >= 4 && hay.replace(/\D/g, '').indexOf(qD) >= 0);
       }).map(out).sort((a, b) => b.접수번호 - a.접수번호).slice(0, 200);
@@ -1320,22 +1750,24 @@ const Demo = (() => {
       return out(r);
     },
     ship(d, p) {
-      const ids = (p.ids || []).map(Number).filter(Boolean); if (!ids.length) throw new Error('보낼 공구를 골라 주세요.');
+      const ids = (p.ids || []).map(Number).filter(Boolean), sales = (p.saleIds || []).map(id => findSale(d, id)); if (!ids.length && !sales.length) throw new Error('보낼 공구를 골라 주세요.');
       const rows = ids.map(id => find(d, id));
       rows.forEach(r => { if (r.상태 !== ST.DONE && r.상태 !== ST.CANCEL) throw new Error(r.접수번호 + '번은 "' + r.상태 + '" 상태라 보낼 수 없어요.'); });
-      const cl = [...new Set(rows.map(r => r.거래처))];
-      if (cl.length > 1) throw new Error('거래처가 다른 공구는 한 번에 보낼 수 없어요: ' + cl.join(', '));
+      sales.forEach(r => { if (r.상태 !== '판매대기') throw new Error('판매 ' + r.판매번호 + '번은 이미 끝난 건이라 보낼 수 없어요.'); });
+      const cl = [...new Set(rows.concat(sales).map(r => r.거래처))];
+      if (cl.length > 1) throw new Error('거래처가 다른 것은 한 번에 보낼 수 없어요: ' + cl.join(', '));
       const slipNo = maxOf(d.slips, '전표번호') + 1, now = new Date().toISOString(), method = s_(p.method) || '택배';
       let total = 0, tax = 0, repaired = 0, returned = 0;
       rows.forEach(r => {
         if (r.상태 === ST.DONE) { r.상태 = ST.SHIPPED; total += billOf(r); tax += p.vat ? taxOf(billOf(r)) : 0; repaired++; } else { r.상태 = ST.RETURNED; returned++; }
         r.출고일시 = now; r.출고방식 = method; r.전표번호 = slipNo;
       });
+      sales.forEach(r => { total += saleAmt(r); tax += p.vat ? taxOf(saleAmt(r)) : 0; r.상태 = '판매완료'; r.완료일시 = now; r.출고방식 = method; r.전표번호 = slipNo; });
       const charge = total + tax, prev = cl[0] === '직접' ? 0 : (balances(d)[cl[0]] || 0), paid = Number(toPrice(p.paid)) || 0, balance = prev + charge - paid;
       d.slips.push({ 전표번호: slipNo, 거래처: cl[0], 출고일시: now, 출고방식: method, 접수번호목록: ids.join(','), 수리건수: repaired, 반송건수: returned, 합계: total,
-        세액: tax, 청구액: charge, 부가세: p.vat ? '별도' : '', 전잔금: prev, 입금: paid, 잔액: balance });
+        세액: tax, 청구액: charge, 부가세: p.vat ? '별도' : '', 전잔금: prev, 입금: paid, 잔액: balance, 판매건수: sales.length });
       if (paid) d.pays.push({ 입금일시: now, 거래처: cl[0], 금액: paid, 방법: '전표 입금', 전표번호: slipNo });
-      return { slipNo, total, tax, charge, prev, paid, balance, repaired, returned };
+      return { slipNo, total, tax, charge, prev, paid, balance, repaired, returned, sold: sales.length };
     },
     addPayment(d, p) {
       const c = s_(p.client); if (!c) throw new Error('거래처를 골라 주세요.');
@@ -1346,7 +1778,52 @@ const Demo = (() => {
     slip(d, p) {
       const no = Number(p.no); const sl = d.slips.find(x => Number(x.전표번호) === no);
       if (!sl) throw new Error(no + '번 전표를 찾을 수 없어요.');
-      return { slip: Object.assign({}, sl, { 출고일시: fmt(sl.출고일시) }), items: d.items.filter(r => Number(r.전표번호) === no).map(out).sort((a, b) => a.접수번호 - b.접수번호) };
+      return { slip: Object.assign({}, sl, { 출고일시: fmt(sl.출고일시) }), items: d.items.filter(r => Number(r.전표번호) === no).map(out).sort((a, b) => a.접수번호 - b.접수번호),
+        sales: d.sales.filter(r => Number(r.전표번호) === no).map(saleOut) };
+    },
+    // ── 판매 (Code.gs의 addSale_ / updateSale_ / undoSale_ / deleteSale_ / searchSale_ 와 같은 규칙) ──
+    parseSale: () => ({ ai: false }),
+    addSale(d, p) {
+      if (!s_(p.name)) throw new Error('품명을 넣어 주세요.');
+      const client = s_(p.client) || '직접', closed = !!p.closed && client === '직접', now = new Date().toISOString();
+      const r = { 판매번호: maxOf(d.sales, '판매번호') + 1, 판매일: p.day, 거래처: client, 판매경로: client === '직접' ? s_(p.channel) : '', 고객전화: normPhone(p.phone), 품명: s_(p.name), 규격: s_(p.spec),
+        수량: Number(p.qty) || 1, 단가: toPrice(p.price), 상태: closed ? '판매완료' : '판매대기', 받은방법: closed ? s_(p.payBy) : '', 전표번호: '', 출고방식: '', 완료일시: closed ? now : '', 메모: s_(p.memo), 입력일시: now, 원본음성: s_(p.raw) };
+      d.sales.push(r); return saleOut(r);
+    },
+    updateSale(d, p) {
+      const r = findSale(d, p.id), f = p.fields || {};
+      if (r.전표번호 && ['거래처', '수량', '단가'].some(h => f[h] !== undefined)) throw new Error('이미 전표로 나간 건이라 거래처·수량·단가는 못 바꿔요. 먼저 "되돌리기"를 눌러 주세요.');
+      if (f.품명 !== undefined && !s_(f.품명)) throw new Error('품명을 넣어 주세요.');
+      ['판매일', '거래처', '판매경로', '고객전화', '품명', '규격', '수량', '단가', '받은방법', '메모'].forEach(h => {
+        if (f[h] !== undefined) r[h] = h === '단가' ? toPrice(f[h]) : h === '수량' ? Number(f[h]) || 1 : h === '고객전화' ? normPhone(f[h]) : s_(f[h]);
+      });
+      return saleOut(r);
+    },
+    undoSale(d, p) {
+      const r = findSale(d, p.id);
+      if (r.상태 !== '판매완료') throw new Error('판매 ' + p.id + '번은 되돌릴 단계가 없어요.');
+      const sl = r.전표번호 && d.slips.find(x => Number(x.전표번호) === Number(r.전표번호));
+      if (sl) { const a = saleAmt(r), tx = sl.부가세 === '별도' ? taxOf(a) : 0; sl.합계 -= a; sl.세액 -= tx; sl.청구액 -= a + tx; sl.잔액 -= a + tx; sl.판매건수--; }
+      r.상태 = '판매대기'; r.완료일시 = r.출고방식 = r.전표번호 = r.받은방법 = '';
+      return saleOut(r);
+    },
+    deleteSale(d, p) {
+      const r = findSale(d, p.id);
+      if (r.전표번호) throw new Error('판매 ' + p.id + '번은 이미 전표에 들어갔어요. 먼저 "되돌리기"를 누른 뒤 지워 주세요.');
+      d.sales = d.sales.filter(x => x !== r); return { id: Number(p.id) };
+    },
+    searchSale(d, p) {
+      const q = String(p.q || '').trim(); if (!q) return [];
+      const low = q.toLowerCase().replace(/\s/g, ''), digits = q.replace(/\D/g, '');
+      const dm = q.match(/^(\d{1,2})\s*[\/.월-]\s*(\d{1,2})\s*일?$/), key = dm ? p2(dm[1]) + '-' + p2(dm[2]) : null, no = q.match(/^판(?:매)?\s*(\d+)\s*번?$/);
+      return d.sales.map(saleOut).filter(o => {
+        if (no) return String(o.판매번호) === no[1];
+        if (key) return o.판매일.slice(5) === key;
+        const ph = String(o.고객전화).replace(/\D/g, '');
+        if (/^\d{1,4}$/.test(q)) return (ph && (ph.endsWith(q) || (normPhone(ph).split('-')[1] || '') === q)) || String(o.판매번호) === q || (q.length >= 3 && String(o.규격).indexOf(q) >= 0);
+        const hay = ['거래처', '판매경로', '고객전화', '품명', '규격', '메모'].map(h => String(o[h])).join(' ').toLowerCase();
+        return hay.replace(/\s/g, '').indexOf(low) >= 0 || (digits.length >= 5 && ph.indexOf(digits) >= 0);
+      }).sort((a, b) => b.판매번호 - a.판매번호).slice(0, 200);
     },
     requote(d, p) {
       const r = find(d, p.id);

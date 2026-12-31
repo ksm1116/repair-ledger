@@ -175,8 +175,11 @@
   .slip .title .copy { text-align: center; font-size: 10pt; margin-top: 1mm; }
   .slip .title .to { font-size: 13pt; font-weight: 700; border-bottom: 1px solid #000; padding: 1mm 0; margin-top: 2mm; }
   .slip .title .meta { font-size: 9pt; margin-top: 1mm; }
-  .slip .sup { flex: 1; font-size: 9pt; }
-  .slip .sup th { width: 12mm; }
+  .slip .sup { flex: 1; font-size: 9.5pt; table-layout: fixed; line-height: 1.2; }
+  .slip .sup th { padding: .8mm 1mm; background: none; font-weight: 400; text-align: justify; text-align-last: justify; }
+  .slip .sup td { padding: .8mm 1.5mm; word-break: break-all; }
+  .slip .sup .biz { font-size: 16pt; letter-spacing: .5mm; text-align: center; line-height: 1.1; }
+  .slip .sup .own { text-align: center; text-align-last: center; line-height: 1.05; }
   .slip .sum { margin-top: 2mm; font-size: 12pt; }
   .slip .sum th { width: 30mm; }
   .slip .sum td { font-weight: 700; font-size: 13pt; }
@@ -1520,6 +1523,22 @@ function openShopInfo() {
   };
 }
 
+// 가게 정보 넣기 링크: 주소 뒤 #shop=(base64url JSON). # 뒤는 서버로 안 나감.
+// 저장소가 공개라 사업자번호·주소를 코드에 적지 않고, 링크를 연 브라우저에만 저장함.
+async function importShopFromLink() {
+  const m = location.hash.match(/^#shop=([\w-]+)$/);
+  if (!m) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  let got;
+  try { got = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)))); } catch (e) { got = null; }
+  const f = SHOP_FIELDS.filter(x => got && typeof got[x[0]] === 'string' && got[x[0]].trim());
+  if (!f.length) return toast('가게 정보 링크가 잘못됐어요. 링크를 다시 확인해 주세요.', { err: true });
+  if (!await confirmBox('전표에 찍힐 가게 정보를 이 컴퓨터에 저장할까요?\n\n' + f.map(x => x[1] + ': ' + got[x[0]].trim()).join('\n'))) return;
+  const o = shopInfo();
+  f.forEach(x => { o[x[0]] = got[x[0]].trim(); });
+  localStorage.setItem(LS.SHOP, JSON.stringify(o)); toast('가게 정보를 저장했어요. 이제 전표에 찍혀요', { ms: 6000 });
+}
+
 // A4 반 장에 맞추기: 넘치면 빈 줄을 줄이고 → 줄 간격을 좁히고 → 그래도 넘치면 false(장마다 따로 인쇄)
 function fitSlips() {
   const area = $('printArea'), slips = [...area.querySelectorAll('.slip')];
@@ -1580,11 +1599,13 @@ function slipHtml(slip, lines, sh, copy, long) {
     '<div class="top"><div class="title"><div><h1>거래명세서</h1><div class="copy">(' + copy + ')</div></div>' +
       '<div class="to">' + esc(slip.거래처) + ' 귀하</div>' +
       '<div class="meta">발행일 ' + esc(String(slip.출고일시 || '').slice(0, 10)) + ' · 전표 ' + esc(slip.전표번호) + '번 · ' + esc(slip.출고방식 || '') + '</div></div>' +
-    '<table class="sup"><tr><th rowspan="4" style="width:6mm;writing-mode:vertical-rl">공급자</th><th>등록번호</th><td colspan="3" style="font-weight:700;font-size:11pt">' + sup('bizNo') + '</td></tr>' +
-      '<tr><th>상호</th><td>' + sup('name') + '</td><th>성명</th><td>' + sup('owner') + '</td></tr>' +
-      '<tr><th>주소</th><td colspan="3">' + sup('addr') + '</td></tr>' +
-      '<tr><th>업태</th><td>' + sup('type') + '</td><th>종목</th><td>' + sup('item') + '</td></tr>' +
-      '<tr><th colspan="2">전화</th><td>' + sup('tel') + '</td><th>팩스</th><td>' + sup('fax') + '</td></tr></table></div>' +
+    // 이지폼 거래명세서 우측 상단과 같은 칸 배치. 줄마다 칸 경계가 달라서 잘게 나눈 칸을 colspan으로 묶음
+    '<table class="sup"><colgroup>' + [19.2, 27.6, 4.7, 5.8, 3.8, 2, 7, 29.9].map(w => '<col style="width:' + w + '%">').join('') + '</colgroup>' +
+      '<tr><th>등록번호</th><td colspan="7" class="biz">' + sup('bizNo') + '</td></tr>' +
+      '<tr><th>상 호</th><td colspan="5">' + sup('name') + '</td><th class="own">성<br>명</th><td>' + sup('owner') + '</td></tr>' +
+      '<tr><th>주 소</th><td colspan="7">' + sup('addr') + '</td></tr>' +
+      '<tr><th>업 태</th><td>' + sup('type') + '</td><th colspan="2">종 목</th><td colspan="4">' + sup('item') + '</td></tr>' +
+      '<tr><th>전 화</th><td colspan="2">' + sup('tel') + '</td><th colspan="2">팩 스</th><td colspan="3">' + sup('fax') + '</td></tr></table></div>' +
     '<table class="sum"><tr><th>합계금액</th><td>' + n(supply + tax) + '원' + (sh.vat ? ' <span style="font-size:9pt;font-weight:400">(공급가액 ' + n(supply) + ' + 세액 ' + n(tax) + ')</span>' : '') + '</td></tr></table>' +
     '<table class="lines"><tr><th style="width:11mm">월일</th><th>품명</th><th style="width:23mm">연락처</th><th style="width:17mm">규격</th><th style="width:8mm">수량</th><th style="width:16mm">' + (slip.saleCount ? '도매가<br>(단가)' : '도매가') + '</th><th style="width:18mm">공급가액</th><th style="width:14mm">세액</th><th class="retail" style="width:16mm">소매가</th></tr>' +
       rows + pad + '</table>' +
@@ -1895,8 +1916,9 @@ const Demo = (() => {
 })();
 
 // ───────────────────────── 시작 ─────────────────────────
-if (configured()) { updateModeTag(); loadBoard(false); }
-else { updateModeTag(); $('modeTag').textContent = '설정 필요'; openSettings(true); }
+window.addEventListener('hashchange', importShopFromLink);
+if (configured()) { updateModeTag(); loadBoard(false); importShopFromLink(); }
+else { updateModeTag(); $('modeTag').textContent = '설정 필요'; importShopFromLink().then(() => openSettings(true)); }
 </script>
 </body>
 </html>
